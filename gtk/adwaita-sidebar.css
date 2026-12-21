@@ -21,42 +21,54 @@ window.background .sidebar-pane toolbarview > *:not(.top-bar):not(.bottom-bar) {
   background-color: transparent;
 }
 
-/* macOS Sonoma-style headerbar vibrancy for normal windows. Windows with a
-   sidebar override this below so their content headerbar and body stay one
-   unified opaque color, matching Nautilus and GNOME Settings. */
+/* macOS Sonoma-style headerbar vibrancy for normal windows. Paint the toolbar
+   top-bar wrapper once so the headerbar, search bar, and adjacent top children
+   share a single glass layer with no gap or divider. Windows with sidebars
+   override this below so their content headerbar and body stay unified opaque. */
 window.background headerbar,
 window.background headerbar:backdrop,
 window.background headerbar.titlebar,
-window.background headerbar.titlebar:backdrop,
-window.background toolbarview > .top-bar headerbar,
-window.background toolbarview > .top-bar headerbar:backdrop,
-window.background toolbarview > .bottom-bar headerbar,
-window.background toolbarview > .bottom-bar headerbar:backdrop {
+window.background headerbar.titlebar:backdrop {
   background-color: color-mix(in srgb, color-mix(in srgb, var(--headerbar-bg-color) 88%, black) 72%, transparent);
+  background-image: none !important;
+  box-shadow: none !important;
+  border-bottom: none !important;
 }
-/* The raised toolbar wrapper would paint a second opaque layer under the
-   glass headerbar; keep it clear so the vibrancy stays a single tint. */
 window.background toolbarview > .top-bar,
 window.background toolbarview > .top-bar.raised,
 window.background toolbarview > .top-bar.raised:backdrop,
 window.background toolbarview > .bottom-bar,
 window.background toolbarview > .bottom-bar.raised,
-window.background toolbarview > .bottom-bar.raised:backdrop,
-window.background .sidebar-pane toolbarview > .top-bar.raised,
-window.background .sidebar-pane toolbarview > .bottom-bar.raised {
+window.background toolbarview > .bottom-bar.raised:backdrop {
+  background-color: color-mix(in srgb, color-mix(in srgb, var(--headerbar-bg-color) 88%, black) 72%, transparent);
+  background-image: none !important;
+  box-shadow: none !important;
+  border-bottom: none !important;
+}
+window.background toolbarview > .top-bar headerbar,
+window.background toolbarview > .top-bar headerbar:backdrop,
+window.background toolbarview > .bottom-bar headerbar,
+window.background toolbarview > .bottom-bar headerbar:backdrop,
+window.background toolbarview > .top-bar searchbar,
+window.background toolbarview > .top-bar searchbar:backdrop,
+window.background toolbarview > .top-bar searchbar > revealer > box,
+window.background toolbarview > .bottom-bar searchbar > revealer > box {
   background-color: transparent;
-  background-image: none;
-  box-shadow: none;
+  background-image: none !important;
+  box-shadow: none !important;
+  border-bottom: none !important;
 }
 @media (prefers-color-scheme: light) {
   window.background headerbar,
   window.background headerbar:backdrop,
   window.background headerbar.titlebar,
   window.background headerbar.titlebar:backdrop,
-  window.background toolbarview > .top-bar headerbar,
-  window.background toolbarview > .top-bar headerbar:backdrop,
-  window.background toolbarview > .bottom-bar headerbar,
-  window.background toolbarview > .bottom-bar headerbar:backdrop {
+  window.background toolbarview > .top-bar,
+  window.background toolbarview > .top-bar.raised,
+  window.background toolbarview > .top-bar.raised:backdrop,
+  window.background toolbarview > .bottom-bar,
+  window.background toolbarview > .bottom-bar.raised,
+  window.background toolbarview > .bottom-bar.raised:backdrop {
     background-color: color-mix(in srgb, color-mix(in srgb, var(--headerbar-bg-color) 98%, black) 74%, transparent);
   }
 }
@@ -68,6 +80,19 @@ window.background .content-pane toolbarview {
   background-color: var(--window-bg-color);
   background-image: none;
 }
+window.background .content-pane toolbarview > .top-bar,
+window.background .content-pane toolbarview > .top-bar.raised,
+window.background .content-pane toolbarview > .top-bar.raised:backdrop,
+window.background .content-pane toolbarview > .bottom-bar,
+window.background .content-pane toolbarview > .bottom-bar.raised,
+window.background .content-pane toolbarview > .bottom-bar.raised:backdrop,
+window.background .content-pane.toolbarview > .top-bar,
+window.background .content-pane.toolbarview > .bottom-bar {
+  background-color: var(--window-bg-color) !important;
+  background-image: none !important;
+  box-shadow: none !important;
+  border-bottom: none !important;
+}
 window.background .content-pane headerbar,
 window.background .content-pane headerbar:backdrop,
 window.background .content-pane headerbar.titlebar,
@@ -75,10 +100,14 @@ window.background .content-pane headerbar.titlebar:backdrop,
 window.background .content-pane toolbarview > .top-bar headerbar,
 window.background .content-pane toolbarview > .top-bar headerbar:backdrop,
 window.background .content-pane toolbarview > .bottom-bar headerbar,
-window.background .content-pane toolbarview > .bottom-bar headerbar:backdrop {
-  background-color: transparent;
-  background-image: none;
-  box-shadow: none;
+window.background .content-pane toolbarview > .bottom-bar headerbar:backdrop,
+window.background .content-pane toolbarview > .top-bar searchbar,
+window.background .content-pane toolbarview > .top-bar searchbar:backdrop,
+window.background .content-pane toolbarview > .top-bar searchbar > revealer > box {
+  background-color: transparent !important;
+  background-image: none !important;
+  box-shadow: none !important;
+  border-bottom: none !important;
 }
 window.background .content-pane toolbarview > *:not(.top-bar):not(.bottom-bar) {
   background-color: var(--window-bg-color);
@@ -88,7 +117,18 @@ window.background .sidebar-pane headerbar:backdrop,
 window.background .sidebar-pane toolbarview > .top-bar headerbar,
 window.background .sidebar-pane toolbarview > .bottom-bar headerbar,
 .sidebar-pane headerbar {
-  background-color: transparent;
+  background-color: transparent !important;
+}
+window.background .sidebar-pane toolbarview > .top-bar,
+window.background .sidebar-pane toolbarview > .top-bar.raised,
+window.background .sidebar-pane toolbarview > .top-bar.raised:backdrop,
+window.background .sidebar-pane toolbarview > .bottom-bar,
+window.background .sidebar-pane toolbarview > .bottom-bar.raised,
+window.background .sidebar-pane toolbarview > .bottom-bar.raised:backdrop {
+  background-color: transparent !important;
+  background-image: none !important;
+  box-shadow: none !important;
+  border-bottom: none !important;
 }
 
 /* Sidebar glass calibrated to match the GNOME top bar over the same dynamic
@@ -96,13 +136,14 @@ window.background .sidebar-pane toolbarview > .bottom-bar headerbar,
    Zen Personal and Nautilus sidebars. */
 .sidebar-pane,
 .sidebar-pane:backdrop {
-  background-color: rgba(33, 34, 35, 0.76);
+  background-color: rgba(20, 20, 23, 0.73);
   --border-color: color-mix(in srgb, var(--sidebar-fg-color, currentColor) 10%, transparent);
 }
 
 .sidebar-pane headerbar {
   background-color: rgba(0,0,0,0);
   box-shadow: 0 0 0 0 rgba(0,0,0,0);
+  border-bottom: none;
 }
 
 .sidebar-pane .navigation-sidebar,
@@ -134,7 +175,7 @@ placessidebar list > separator {
 @media (prefers-color-scheme: light) {
   .sidebar-pane,
   .sidebar-pane:backdrop {
-    background-color: rgba(194, 194, 196, 0.59);
+    background-color: rgba(250, 250, 251, 0.37);
   }
   .sidebar-pane {
     --border-color: color-mix(in srgb, var(--sidebar-fg-color, currentColor) 14%, transparent);
@@ -156,4 +197,12 @@ placessidebar list > separator {
 placessidebar row image,
 placessidebar row image.sidebar-icon {
   color: var(--accent-bg-color, #3584e4) !important;
+}
+
+/* Remove any remaining libadwaita/adw-gtk3 titlebar divider shadows. */
+window.background .titlebar,
+window.background .titlebar:backdrop {
+  background-image: none !important;
+  box-shadow: none !important;
+  border-bottom: none !important;
 }

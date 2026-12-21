@@ -25,8 +25,8 @@
 -    -minimum-hpadding: 7px;
 -    font-weight: 500;
 -    transition-duration: 100ms;
-+    -natural-hpadding: 8px;
-+    -minimum-hpadding: 8px;
++    -natural-hpadding: 12px;
++    -minimum-hpadding: 12px;
  }
  
 -#panel.transparent-top-bar--solid

@@ -11,12 +11,28 @@ window.nautilus-window .content-pane {
   background-color: var(--view-bg-color, var(--window-bg-color));
 }
 
+window.nautilus-window headerbar,
+window.nautilus-window headerbar:backdrop,
+window.nautilus-window headerbar.titlebar,
+window.nautilus-window headerbar.titlebar:backdrop,
+window.nautilus-window toolbarview > .top-bar headerbar,
+window.nautilus-window toolbarview > .top-bar headerbar:backdrop,
+window.nautilus-window toolbarview > .bottom-bar headerbar,
+window.nautilus-window toolbarview > .bottom-bar headerbar:backdrop,
+window.nautilus-window toolbarview > .top-bar,
+window.nautilus-window toolbarview > .top-bar.raised,
+window.nautilus-window toolbarview > .top-bar.raised:backdrop {
+  background-image: none;
+  box-shadow: none;
+  border-bottom: none;
+}
+
 /* Sidebar glass calibrated to match the GNOME top bar over the same dynamic
    Blur my Shell backdrop when Nautilus is maximized or fullscreen. The values
    match Zen's neutral Personal sidebar glass. */
 window.nautilus-window .sidebar-pane,
 window.nautilus-window .sidebar-pane:backdrop {
-  background-color: rgba(33, 34, 35, 0.76);
+  background-color: rgba(20, 20, 23, 0.73);
   --border-color: color-mix(in srgb, var(--sidebar-fg-color, currentColor) 10%, transparent);
 }
 window.nautilus-window .sidebar-pane toolbarview > .top-bar,
@@ -55,7 +71,7 @@ window.nautilus-window placessidebar list > separator {
 @media (prefers-color-scheme: light) {
   window.nautilus-window .sidebar-pane,
   window.nautilus-window .sidebar-pane:backdrop {
-    background-color: rgba(194, 194, 196, 0.59);
+    background-color: rgba(250, 250, 251, 0.37);
   }
   window.nautilus-window .sidebar-pane {
     --border-color: color-mix(in srgb, var(--sidebar-fg-color, currentColor) 14%, transparent);
@@ -77,4 +93,32 @@ window.nautilus-window .navigation-sidebar row image,
 window.nautilus-window placessidebar row image,
 window.nautilus-window placessidebar row image.sidebar-icon {
   color: var(--accent-bg-color, #3584e4) !important;
+}
+
+/* Keep the Nautilus content headerbar unified with the body and remove divider shadows. */
+window.nautilus-window headerbar,
+window.nautilus-window headerbar:backdrop,
+window.nautilus-window headerbar.titlebar,
+window.nautilus-window headerbar.titlebar:backdrop,
+window.nautilus-window .titlebar,
+window.nautilus-window .titlebar:backdrop,
+window.nautilus-window toolbarview > .top-bar headerbar,
+window.nautilus-window toolbarview > .top-bar headerbar:backdrop,
+window.nautilus-window toolbarview > .bottom-bar headerbar,
+window.nautilus-window toolbarview > .bottom-bar headerbar:backdrop {
+  background-color: var(--view-bg-color, var(--window-bg-color)) !important;
+  background-image: none !important;
+  box-shadow: none !important;
+  border-bottom: none !important;
+}
+window.nautilus-window toolbarview > .top-bar,
+window.nautilus-window toolbarview > .top-bar.raised,
+window.nautilus-window toolbarview > .top-bar.raised:backdrop,
+window.nautilus-window toolbarview > .bottom-bar,
+window.nautilus-window toolbarview > .bottom-bar.raised,
+window.nautilus-window toolbarview > .bottom-bar.raised:backdrop {
+  background-color: var(--view-bg-color, var(--window-bg-color)) !important;
+  background-image: none !important;
+  box-shadow: none !important;
+  border-bottom: none !important;
 }

@@ -26,7 +26,25 @@ window.background .content-pane toolbarview > .bottom-bar headerbar:backdrop {
   background-color: transparent;
   background-image: none;
   box-shadow: none;
+  border-bottom: none;
 }
 window.background .content-pane toolbarview > *:not(.top-bar):not(.bottom-bar) {
   background-color: var(--window-bg-color);
+}
+
+window.background .content-pane headerbar,
+window.background .content-pane headerbar:backdrop,
+window.background .content-pane headerbar.titlebar,
+window.background .content-pane headerbar.titlebar:backdrop,
+window.background .content-pane .titlebar,
+window.background .content-pane .titlebar:backdrop,
+window.background .content-pane toolbarview > .top-bar,
+window.background .content-pane toolbarview > .top-bar.raised,
+window.background .content-pane toolbarview > .top-bar.raised:backdrop,
+window.background .content-pane toolbarview > .bottom-bar,
+window.background .content-pane toolbarview > .bottom-bar.raised,
+window.background .content-pane toolbarview > .bottom-bar.raised:backdrop {
+  background-image: none !important;
+  box-shadow: none !important;
+  border-bottom: none !important;
 }
