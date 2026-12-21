@@ -292,17 +292,20 @@ raw += "\n%s\n%s\n%s\n" % (start, asset.read_text().rstrip(), end)
 target.write_text(raw)
 PY
     fi
-    mkdir -p "$BACKUP_DIR"
-    if [[ ! -f "$BACKUP_DIR/tilingshell.dconf" ]]; then
-        dconf dump /org/gnome/shell/extensions/tilingshell/ > "$BACKUP_DIR/tilingshell.dconf" 2>/dev/null || true
-    fi
-    local layouts=""
-    if command -v dconf >/dev/null 2>&1; then
-        layouts="$(dconf read /org/gnome/shell/extensions/tilingshell/layouts-json 2>/dev/null || true)"
-    fi
-    if [[ -z "$layouts" && -f "$ROOT/shell/tilingshell.dconf" ]]; then
-        dconf load /org/gnome/shell/extensions/tilingshell/ < "$ROOT/shell/tilingshell.dconf" || true
-    fi
+    mkdir -p "$BACKUP_DIR/tilingshell-values"
+    local key val
+    for key in enable-blur-snap-assistant snap-assistant-threshold; do
+        if [[ ! -f "$BACKUP_DIR/tilingshell-values/$key" ]]; then
+            if command -v dconf >/dev/null 2>&1; then
+                val="$(dconf read "/org/gnome/shell/extensions/tilingshell/$key" 2>/dev/null || true)"
+                if [[ -n "$val" ]]; then
+                    printf '%s\n' "$val" > "$BACKUP_DIR/tilingshell-values/$key"
+                else
+                    : > "$BACKUP_DIR/tilingshell-values/$key"
+                fi
+            fi
+        fi
+    done
     dconf write /org/gnome/shell/extensions/tilingshell/enable-blur-snap-assistant false 2>/dev/null || true
     dconf write /org/gnome/shell/extensions/tilingshell/snap-assistant-threshold 42 2>/dev/null || true
     if command -v gnome-extensions >/dev/null 2>&1 &&
@@ -662,10 +665,14 @@ PY
         dconf_backup="$(mktemp)"
         cp "$BACKUP_DIR/blur-my-shell.dconf" "$dconf_backup"
     fi
-    local tilingshell_dconf_backup=""
-    if [[ -f "$BACKUP_DIR/tilingshell.dconf" ]]; then
-        tilingshell_dconf_backup="$(mktemp)"
-        cp "$BACKUP_DIR/tilingshell.dconf" "$tilingshell_dconf_backup"
+    local ts_blur="" ts_threshold="" ts_have_blur=0 ts_have_threshold=0
+    if [[ -f "$BACKUP_DIR/tilingshell-values/enable-blur-snap-assistant" ]]; then
+        ts_have_blur=1
+        ts_blur="$(cat "$BACKUP_DIR/tilingshell-values/enable-blur-snap-assistant")"
+    fi
+    if [[ -f "$BACKUP_DIR/tilingshell-values/snap-assistant-threshold" ]]; then
+        ts_have_threshold=1
+        ts_threshold="$(cat "$BACKUP_DIR/tilingshell-values/snap-assistant-threshold")"
     fi
     cleanup_managed
     python3 - "$EXT_DIR" "$STATE_DIR" "$BMS_DIR" "$BACKUP_DIR" "$XDG_DATA_HOME" <<'PY'
@@ -715,13 +722,19 @@ from pathlib import Path
 Path(sys.argv[1]).unlink(missing_ok=True)
 PY
     fi
-    if [[ -n "$tilingshell_dconf_backup" ]]; then
-        dconf load /org/gnome/shell/extensions/tilingshell/ < "$tilingshell_dconf_backup" 2>/dev/null || true
-        python3 - "$tilingshell_dconf_backup" <<'PY'
-import sys
-from pathlib import Path
-Path(sys.argv[1]).unlink(missing_ok=True)
-PY
+    if (( ts_have_blur )); then
+        if [[ -n "$ts_blur" ]]; then
+            dconf write /org/gnome/shell/extensions/tilingshell/enable-blur-snap-assistant "$ts_blur" 2>/dev/null || true
+        else
+            dconf reset /org/gnome/shell/extensions/tilingshell/enable-blur-snap-assistant 2>/dev/null || true
+        fi
+    fi
+    if (( ts_have_threshold )); then
+        if [[ -n "$ts_threshold" ]]; then
+            dconf write /org/gnome/shell/extensions/tilingshell/snap-assistant-threshold "$ts_threshold" 2>/dev/null || true
+        else
+            dconf reset /org/gnome/shell/extensions/tilingshell/snap-assistant-threshold 2>/dev/null || true
+        fi
     fi
     say "removed Lucent and restored original icon files."
 }

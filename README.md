@@ -49,7 +49,7 @@ The install command runs these steps:
 - backs up Blur my Shell and loads the Lucent Blur my Shell settings
 - appends the Lucent shell styling to the Blur my Shell stylesheets
 - backs up installed extensions and applies the bundled patches with safe backup copies
-- styles Tiling Shell and seeds its layouts when none are configured
+- styles Tiling Shell without changing user layouts
 - writes GTK glass CSS for GNOME Settings, Nautilus, and installed Flatpak apps that use
   libadwaita sidebars
 - installs Colloid-Dark and Colloid-Light when missing and applies the bundled Colloid Mix
@@ -84,8 +84,8 @@ Each option has one clear purpose:
 - Colloid-Dark and Colloid-Light icon files from `icons/` and the Colloid icon theme when
   missing
 
-Backups of Blur my Shell, patched extensions, Tiling Shell dconf, the original Ghostty
-config, and the original Colloid icon files are in `~/.local/state/lucent/backup`.
+Backups of Blur my Shell, patched extensions, changed Tiling Shell settings, the original
+Ghostty config, and the original Colloid icon files are in `~/.local/state/lucent/backup`.
 
 ### Uninstall
 
@@ -94,8 +94,8 @@ config, and the original Colloid icon files are in `~/.local/state/lucent/backup
 ```
 
 Uninstall removes the extension and all managed CSS and config blocks. It restores backed
-up extensions, Blur my Shell and Tiling Shell dconf settings, and the original Colloid icon
-files. It also removes icon files that the overlay added.
+up extensions, changed Tiling Shell and Blur my Shell settings, and the original Colloid
+icon files. It also removes icon files that the overlay added.
 
 ## Layout
 
