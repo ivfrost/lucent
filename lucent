@@ -29,7 +29,7 @@ Lucent: a translucent glass theme for GNOME 51.
 
 Usage:
   lucent install                Install or update Lucent with bundled icons and app styling
-  lucent install --no-icons     Install Lucent, but leave your icon theme unchanged
+  lucent install --no-icons     Install Lucent without Colloid or the icon overlay
   lucent install --no-apps      Install Lucent, but do not modify Ghostty or Zen configs
   lucent --uninstall            Remove Lucent's extension, CSS blocks, and managed configs
   lucent --status               Check dependencies and show what Lucent has installed
@@ -43,7 +43,7 @@ What the install command does:
   * loads Lucent's Blur my Shell settings and Shell stylesheets
   * styles Tiling Shell and seeds its layouts when none are configured
   * adds libadwaita glass CSS for GNOME Settings, Nautilus, and Flatpak apps with sidebars
-  * installs the bundled Colloid Mix icon overlay if Colloid-Dark/Colloid-Light exist
+  * installs Colloid-Dark/Colloid-Light if missing and applies the Colloid Mix icon overlay
   * styles Ghostty and Zen Browser if they are installed
   * links the `lucent` command into ~/.local/bin (or --bin-dir) so you can run it from anywhere
 
@@ -396,10 +396,43 @@ PY
     write_gtk_blocks on
 }
 
+install_colloid() {
+    local icons_dir="$XDG_DATA_HOME/icons"
+    if [[ -d "$icons_dir/Colloid-Dark" && -d "$icons_dir/Colloid-Light" ]]; then
+        return 0
+    fi
+    if ! command -v git >/dev/null 2>&1; then
+        warn "Colloid-Dark/Colloid-Light not found in $icons_dir and git is unavailable"
+        return 1
+    fi
+    local repo="${COLLOID_REPO:-https://github.com/vinceliuice/Colloid-icon-theme.git}"
+    local ref="${COLLOID_REF:-2026-08-10}"
+    local work
+    work="$(mktemp -d)" || { warn "could not create a temporary directory for Colloid"; return 1; }
+    say "installing Colloid icon theme"
+    if ! git clone --depth 1 --branch "$ref" --single-branch "$repo" "$work/Colloid-icon-theme" >/dev/null 2>&1; then
+        warn "could not clone Colloid icon theme ($ref)"
+        rm -rf -- "$work"
+        return 1
+    fi
+    mkdir -p "$icons_dir"
+    if ! (cd "$work/Colloid-icon-theme" && ./install.sh -d "$icons_dir") >/dev/null 2>&1; then
+        warn "Colloid icon theme install failed"
+        rm -rf -- "$work"
+        return 1
+    fi
+    rm -rf -- "$work"
+    if [[ ! -d "$icons_dir/Colloid-Dark" || ! -d "$icons_dir/Colloid-Light" ]]; then
+        warn "Colloid install did not create Colloid-Dark and Colloid-Light"
+        return 1
+    fi
+    say "installed Colloid icon theme"
+}
+
 install_icons() {
     local icons_dir="$XDG_DATA_HOME/icons"
-    if [[ ! -d "$icons_dir/Colloid-Dark" || ! -d "$icons_dir/Colloid-Light" ]]; then
-        warn "Colloid-Dark/Colloid-Light not found in $icons_dir; skipping icon overlay"
+    if ! install_colloid; then
+        warn "Colloid-Dark/Colloid-Light unavailable; skipping icon overlay"
         return 0
     fi
     mkdir -p "$BACKUP_DIR/icons" "$STATE_DIR"

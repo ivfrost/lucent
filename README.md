@@ -18,15 +18,14 @@ Lucent installs into the current user's home directory and does not need root ac
 - [Blur my Shell](https://github.com/aunetx/blur-my-shell) 80 in
   `~/.local/share/gnome-shell/extensions/blur-my-shell@aunetx`
 - `python3`, `patch`, `dconf`, and `gsettings`
-- Optional: Colloid-Dark and Colloid-Light icon themes in `~/.local/share/icons`
+- `git` when Colloid-Dark and Colloid-Light are not installed
 - Optional: Dash to Dock, Ghostty, Zen Browser, and Flatpak apps with libadwaita sidebars
 
 ## Suggested base
 
-Lucent was built around the Colloid icon theme. For the intended look, install
-[Colloid-Dark and Colloid-Light](https://github.com/vinceliuice/Colloid-icon-theme).
-This is only a suggestion. Lucent runs without Colloid and uses no icon overlay when
-those themes are not installed.
+Lucent was built around the [Colloid icon theme](https://github.com/vinceliuice/Colloid-icon-theme).
+The install command adds Colloid-Dark and Colloid-Light when they are missing, then applies
+the Colloid Mix overlay. Use `--no-icons` to skip Colloid installation and the icon overlay.
 
 ## Install
 
@@ -53,8 +52,8 @@ The install command runs these steps:
 - styles Tiling Shell and seeds its layouts when none are configured
 - writes GTK glass CSS for GNOME Settings, Nautilus, and installed Flatpak apps that use
   libadwaita sidebars
-- copies the bundled Colloid Mix icon overlay into Colloid-Dark and Colloid-Light when
-  those themes are installed
+- installs Colloid-Dark and Colloid-Light when missing and applies the bundled Colloid Mix
+  overlay
 - adds Lucent styling to Ghostty and Zen Browser when they are installed
 - sets translucent Dash to Dock settings when Dash to Dock is installed
 
@@ -63,7 +62,7 @@ Each option has one clear purpose:
 | Option | Effect |
 |---|---|
 | `./lucent install` | Install or update the full Lucent theme |
-| `./lucent install --no-icons` | Install everything except the icon overlay |
+| `./lucent install --no-icons` | Skip Colloid installation and the icon overlay |
 | `./lucent install --no-apps` | Install everything except Ghostty and Zen styling |
 | `./lucent --status` | Check dependencies and show the installed parts |
 | `./lucent --uninstall` | Remove Lucent files, managed blocks, and the installed command |
@@ -82,7 +81,8 @@ Each option has one clear purpose:
 - `~/.var/app/*/config/gtk-4.0/gtk.css` (managed `lucent:adwaita` blocks)
 - `~/.config/ghostty/{config,lucent.conf,lucent.css}` (managed `lucent:ghostty` block)
 - Zen profile `chrome/userChrome.css` and `user.js` (managed `lucent:zen` blocks)
-- Colloid-Dark and Colloid-Light icon files from `icons/`
+- Colloid-Dark and Colloid-Light icon files from `icons/` and the Colloid icon theme when
+  missing
 
 Backups of Blur my Shell, patched extensions, Tiling Shell dconf, the original Ghostty
 config, and the original Colloid icon files are in `~/.local/state/lucent/backup`.
