@@ -3,7 +3,8 @@
 # native dock blur, optional Colloid Mix icons, Ghostty and Zen styling.
 set -euo pipefail
 
-ROOT="$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)"
+SCRIPT_PATH="$(readlink -f -- "${BASH_SOURCE[0]}" 2>/dev/null || printf '%s' "$0")"
+ROOT="$(CDPATH= cd -- "$(dirname -- "$SCRIPT_PATH")" && pwd)"
 XDG_CONFIG_HOME="${XDG_CONFIG_HOME:-$HOME/.config}"
 XDG_DATA_HOME="${XDG_DATA_HOME:-$HOME/.local/share}"
 XDG_STATE_HOME="${XDG_STATE_HOME:-$HOME/.local/state}"
@@ -14,7 +15,9 @@ BACKUP_DIR="$STATE_DIR/backup"
 
 NO_ICONS=0
 NO_APPS=0
-COMMAND="install"
+NO_PATH=0
+BIN_DIR=""
+COMMAND=""
 
 say()  { printf 'lucent: %s\n' "$*"; }
 warn() { printf 'lucent: warning: %s\n' "$*" >&2; }
@@ -25,20 +28,23 @@ usage() {
 Lucent: a translucent glass theme for GNOME 51.
 
 Usage:
-  ./install.sh                Install or update Lucent with bundled icons and app styling
-  ./install.sh --no-icons     Install Lucent, but leave your icon theme unchanged
-  ./install.sh --no-apps      Install Lucent, but do not modify Ghostty or Zen configs
-  ./install.sh --uninstall    Remove Lucent's extension, CSS blocks, and managed configs
-  ./install.sh --status       Check dependencies and show what Lucent has installed
-  ./install.sh --help         Show this help
+  lucent install                Install or update Lucent with bundled icons and app styling
+  lucent install --no-icons     Install Lucent, but leave your icon theme unchanged
+  lucent install --no-apps      Install Lucent, but do not modify Ghostty or Zen configs
+  lucent --uninstall            Remove Lucent's extension, CSS blocks, and managed configs
+  lucent --status               Check dependencies and show what Lucent has installed
+  lucent install --bin-dir DIR  Install the `lucent` command in DIR instead of ~/.local/bin
+  lucent install --no-path      Do not install the `lucent` command into PATH
+  lucent --help                 Show this help
 
-What the default install does:
+What the install command does:
   * installs the Lucent GNOME Shell extension (glass headerbars, sidebars, native dock blur)
   * patches Blur my Shell 80 for dynamic app blur and safe Alt+Tab previews
   * loads Lucent's Blur my Shell settings and shell stylesheets
   * adds libadwaita glass CSS for GNOME Settings, Nautilus, and Flatpak apps
   * installs the bundled Colloid Mix icon overlay if Colloid-Dark/Colloid-Light exist
   * styles Ghostty and Zen Browser if they are installed
+  * links the `lucent` command into ~/.local/bin (or --bin-dir) so you can run it from anywhere
 
 After installing, log out and back in once so GNOME Shell loads the extension.
 EOF
@@ -51,11 +57,23 @@ while (($#)); do
         --status|status) COMMAND="status" ;;
         --no-icons) NO_ICONS=1 ;;
         --no-apps) NO_APPS=1 ;;
+        --no-path) NO_PATH=1 ;;
+        --bin-dir)
+            [[ $# -ge 2 && -n "$2" ]] || die "--bin-dir needs a directory"
+            BIN_DIR="$2"; shift ;;
+        --bin-dir=*)
+            BIN_DIR="${1#*=}"
+            [[ -n "$BIN_DIR" ]] || die "--bin-dir needs a directory" ;;
         -h|--help) usage; exit 0 ;;
         *) die "unknown option '$1' (use --help)" ;;
     esac
     shift
 done
+
+if [[ -z "$COMMAND" ]]; then
+    usage
+    exit 0
+fi
 
 check_deps() {
     local missing=0
@@ -243,6 +261,28 @@ PY
     fi
 }
 
+install_command() {
+    (( NO_PATH )) && return 0
+    local bindir="${BIN_DIR:-$HOME/.local/bin}"
+    if ! mkdir -p "$bindir"; then
+        warn "could not create $bindir; skipping the lucent command"
+        return 0
+    fi
+    ln -sfn "$SCRIPT_PATH" "$bindir/lucent"
+    case ":$PATH:" in
+        *":$bindir:"*) ;;
+        *) warn "$bindir is not in PATH; add it to run 'lucent' from anywhere" ;;
+    esac
+    say "installed command: $bindir/lucent"
+}
+
+remove_command() {
+    local bindir="${BIN_DIR:-$HOME/.local/bin}"
+    if [[ -L "$bindir/lucent" && "$(readlink -f -- "$bindir/lucent")" == "$SCRIPT_PATH" ]]; then
+        unlink "$bindir/lucent" 2>/dev/null || true
+    fi
+}
+
 install_gtk() {
     # Nautilus: sidebar glass only, stock content/headerbar untouched.
     python3 - "$ROOT" <<'PY'
@@ -275,6 +315,9 @@ install_icons() {
         warn "Colloid-Dark/Colloid-Light not found in $icons_dir; skipping icon overlay"
         return 0
     fi
+    mkdir -p "$BACKUP_DIR/icons" "$STATE_DIR"
+    local manifest="$STATE_DIR/icons-added.list"
+    touch "$manifest"
     for variant in dark light; do
         theme="$icons_dir/Colloid-Dark"
         [[ "$variant" == light ]] && theme="$icons_dir/Colloid-Light"
@@ -282,8 +325,21 @@ install_icons() {
             rel="${src#"$ROOT/icons/$variant/"}"
             target="$theme/$rel"
             [[ -d "$(dirname -- "$target")" ]] || continue
-            cp "$src" "$target"
-            chmod 644 "$target"
+            if ! grep -qxF "$target" "$manifest" 2>/dev/null; then
+                if [[ -e "$target" || -L "$target" ]]; then
+                    local bak="$BACKUP_DIR/icons/$(basename -- "$theme")/$rel"
+                    if [[ ! -e "$bak" && ! -L "$bak" ]]; then
+                        mkdir -p "$(dirname -- "$bak")"
+                        cp -a "$target" "$bak"
+                    fi
+                else
+                    printf '%s\n' "$target" >> "$manifest"
+                fi
+            fi
+            local tmp="$target.lucent.tmp"
+            cp "$src" "$tmp"
+            chmod 644 "$tmp"
+            mv -f "$tmp" "$target"
         done < <(find "$ROOT/icons/$variant" -type f -name '*.svg' -print0)
         command -v gtk-update-icon-cache >/dev/null 2>&1 && gtk-update-icon-cache -q -f -t "$theme" 2>/dev/null || true
     done
@@ -484,16 +540,38 @@ PY
         cp "$BACKUP_DIR/blur-my-shell.dconf" "$dconf_backup"
     fi
     cleanup_managed
-    python3 - "$EXT_DIR" "$STATE_DIR" "$BMS_DIR" "$BACKUP_DIR" <<'PY'
+    python3 - "$EXT_DIR" "$STATE_DIR" "$BMS_DIR" "$BACKUP_DIR" "$XDG_DATA_HOME" <<'PY'
 import shutil, sys
 from pathlib import Path
-ext, state, bms, backup = map(Path, sys.argv[1:5])
+ext, state, bms, backup, xdg_data = map(Path, sys.argv[1:6])
+icons_dir = xdg_data / "icons"
+icon_backup = backup / "icons"
+if icon_backup.is_dir():
+    for theme_dir in icon_backup.iterdir():
+        if not theme_dir.is_dir():
+            continue
+        for src in theme_dir.rglob("*"):
+            if not src.is_file():
+                continue
+            target = icons_dir / theme_dir.name / src.relative_to(theme_dir)
+            target.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copy2(src, target)
+manifest = state / "icons-added.list"
+if manifest.exists():
+    for line in manifest.read_text().splitlines():
+        if line.strip():
+            Path(line).unlink(missing_ok=True)
 if ext.exists(): shutil.rmtree(ext)
 src = backup / "blur-my-shell@aunetx"
 if src.is_dir() and bms.is_dir():
     shutil.copytree(src, bms, dirs_exist_ok=True)
 if state.exists(): shutil.rmtree(state)
 PY
+    for theme in Colloid-Dark Colloid-Light; do
+        if [[ -d "$XDG_DATA_HOME/icons/$theme" ]] && command -v gtk-update-icon-cache >/dev/null 2>&1; then
+            gtk-update-icon-cache -q -f -t "$XDG_DATA_HOME/icons/$theme" 2>/dev/null || true
+        fi
+    done
     if [[ -n "$dconf_backup" ]]; then
         dconf load /org/gnome/shell/extensions/blur-my-shell/ < "$dconf_backup" 2>/dev/null || true
         python3 - "$dconf_backup" <<'PY'
@@ -502,7 +580,7 @@ from pathlib import Path
 Path(sys.argv[1]).unlink(missing_ok=True)
 PY
     fi
-    say "removed Lucent. Reinstall Colloid icons if you want to undo the icon overlay."
+    say "removed Lucent and restored original icon files."
 }
 
 show_status() {
@@ -529,15 +607,19 @@ show_status() {
 
 case "$COMMAND" in
     install)
-        check_deps || die "missing required dependencies (run './install.sh --status' for details)"
+        check_deps || die "missing required dependencies (run 'lucent --status' for details)"
         mkdir -p "$BACKUP_DIR" "$STATE_DIR"
         install_extension
         install_gtk
         install_dock
         (( NO_ICONS )) || install_icons
         (( NO_APPS )) || install_apps
+        install_command
         say "installed. Log out and back in once so GNOME Shell loads Lucent."
         ;;
-    uninstall) uninstall_theme ;;
+    uninstall)
+        uninstall_theme
+        remove_command
+        ;;
     status) show_status ;;
 esac
