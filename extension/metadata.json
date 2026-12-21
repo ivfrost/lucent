@@ -1,0 +1,13 @@
+{
+  "uuid": "lucent@ivfrost",
+  "name": "Lucent",
+  "description": "Translucent GNOME Shell glass, calibrated sidebars, and native dock blur.",
+  "shell-version": [
+    "51"
+  ],
+  "session-modes": [
+    "user",
+    "gdm"
+  ],
+  "version": 2
+}

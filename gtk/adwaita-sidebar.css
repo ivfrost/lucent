@@ -1,0 +1,159 @@
+/* Managed by lucent: libadwaita sidebar glass using documented split-view classes. */
+window.background {
+  background-color: rgba(0,0,0,0);
+}
+
+/* Plain modal windows and AdwDialog sheets stay opaque. Main-window
+   toolbarviews stay transparent so glass headerbars show the blurred backdrop;
+   the content child below each toolbarview paints the opaque reading surface. */
+dialog-host > dialog.background sheet,
+dialog.background sheet {
+  background-color: var(--window-bg-color, var(--view-bg-color));
+}
+window.background toolbarview {
+  background-color: transparent;
+}
+window.background toolbarview > *:not(.top-bar):not(.bottom-bar) {
+  background-color: var(--window-bg-color);
+}
+window.background .sidebar-pane toolbarview,
+window.background .sidebar-pane toolbarview > *:not(.top-bar):not(.bottom-bar) {
+  background-color: transparent;
+}
+
+/* macOS Sonoma-style headerbar vibrancy for normal windows. Windows with a
+   sidebar override this below so their content headerbar and body stay one
+   unified opaque color, matching Nautilus and GNOME Settings. */
+window.background headerbar,
+window.background headerbar:backdrop,
+window.background headerbar.titlebar,
+window.background headerbar.titlebar:backdrop,
+window.background toolbarview > .top-bar headerbar,
+window.background toolbarview > .top-bar headerbar:backdrop,
+window.background toolbarview > .bottom-bar headerbar,
+window.background toolbarview > .bottom-bar headerbar:backdrop {
+  background-color: color-mix(in srgb, color-mix(in srgb, var(--headerbar-bg-color) 88%, black) 72%, transparent);
+}
+/* The raised toolbar wrapper would paint a second opaque layer under the
+   glass headerbar; keep it clear so the vibrancy stays a single tint. */
+window.background toolbarview > .top-bar,
+window.background toolbarview > .top-bar.raised,
+window.background toolbarview > .top-bar.raised:backdrop,
+window.background toolbarview > .bottom-bar,
+window.background toolbarview > .bottom-bar.raised,
+window.background toolbarview > .bottom-bar.raised:backdrop,
+window.background .sidebar-pane toolbarview > .top-bar.raised,
+window.background .sidebar-pane toolbarview > .bottom-bar.raised {
+  background-color: transparent;
+  background-image: none;
+  box-shadow: none;
+}
+@media (prefers-color-scheme: light) {
+  window.background headerbar,
+  window.background headerbar:backdrop,
+  window.background headerbar.titlebar,
+  window.background headerbar.titlebar:backdrop,
+  window.background toolbarview > .top-bar headerbar,
+  window.background toolbarview > .top-bar headerbar:backdrop,
+  window.background toolbarview > .bottom-bar headerbar,
+  window.background toolbarview > .bottom-bar headerbar:backdrop {
+    background-color: color-mix(in srgb, color-mix(in srgb, var(--headerbar-bg-color) 98%, black) 74%, transparent);
+  }
+}
+
+/* Sidebar windows keep their content headerbar and body unified in the stock
+   window background color instead of a separate glass tint. */
+window.background .content-pane,
+window.background .content-pane toolbarview {
+  background-color: var(--window-bg-color);
+  background-image: none;
+}
+window.background .content-pane headerbar,
+window.background .content-pane headerbar:backdrop,
+window.background .content-pane headerbar.titlebar,
+window.background .content-pane headerbar.titlebar:backdrop,
+window.background .content-pane toolbarview > .top-bar headerbar,
+window.background .content-pane toolbarview > .top-bar headerbar:backdrop,
+window.background .content-pane toolbarview > .bottom-bar headerbar,
+window.background .content-pane toolbarview > .bottom-bar headerbar:backdrop {
+  background-color: transparent;
+  background-image: none;
+  box-shadow: none;
+}
+window.background .content-pane toolbarview > *:not(.top-bar):not(.bottom-bar) {
+  background-color: var(--window-bg-color);
+}
+window.background .sidebar-pane headerbar,
+window.background .sidebar-pane headerbar:backdrop,
+window.background .sidebar-pane toolbarview > .top-bar headerbar,
+window.background .sidebar-pane toolbarview > .bottom-bar headerbar,
+.sidebar-pane headerbar {
+  background-color: transparent;
+}
+
+/* Sidebar glass calibrated to match the GNOME top bar over the same dynamic
+   Blur my Shell backdrop when a window is maximized or fullscreen. Values match
+   Zen Personal and Nautilus sidebars. */
+.sidebar-pane,
+.sidebar-pane:backdrop {
+  background-color: rgba(33, 34, 35, 0.76);
+  --border-color: color-mix(in srgb, var(--sidebar-fg-color, currentColor) 10%, transparent);
+}
+
+.sidebar-pane headerbar {
+  background-color: rgba(0,0,0,0);
+  box-shadow: 0 0 0 0 rgba(0,0,0,0);
+}
+
+.sidebar-pane .navigation-sidebar,
+.sidebar-pane placessidebar,
+.sidebar-pane scrolledwindow,
+.sidebar-pane viewport,
+.sidebar-pane list,
+.sidebar-pane listbox,
+.sidebar-pane listview {
+  background-color: rgba(0,0,0,0);
+}
+
+.content-pane {
+  background-color: var(--window-bg-color);
+  color: var(--window-fg-color, inherit);
+}
+
+/* Real GTK4/libadwaita separator nodes in sidebar lists */
+.sidebar-pane separator,
+.navigation-sidebar > separator,
+.sidebar-pane list.separators > row:not(.separator),
+placessidebar > separator,
+placessidebar list > separator {
+  background-color: color-mix(in srgb, var(--sidebar-fg-color, currentColor) 10%, transparent);
+  background-image: none;
+  border-color: color-mix(in srgb, var(--sidebar-fg-color, currentColor) 10%, transparent);
+}
+
+@media (prefers-color-scheme: light) {
+  .sidebar-pane,
+  .sidebar-pane:backdrop {
+    background-color: rgba(194, 194, 196, 0.59);
+  }
+  .sidebar-pane {
+    --border-color: color-mix(in srgb, var(--sidebar-fg-color, currentColor) 14%, transparent);
+  }
+  .sidebar-pane separator,
+  .navigation-sidebar > separator,
+  .sidebar-pane list.separators > row:not(.separator),
+  placessidebar > separator,
+  placessidebar list > separator {
+    background-color: color-mix(in srgb, var(--sidebar-fg-color, currentColor) 14%, transparent);
+    border-color: color-mix(in srgb, var(--sidebar-fg-color, currentColor) 14%, transparent);
+  }
+}
+
+/* Paint sidebar glyphs in the GNOME primary/accent color */
+.sidebar-pane .navigation-sidebar row image,
+.sidebar-pane placessidebar row image,
+.navigation-sidebar row image,
+placessidebar row image,
+placessidebar row image.sidebar-icon {
+  color: var(--accent-bg-color, #3584e4) !important;
+}

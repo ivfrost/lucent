@@ -1,0 +1,629 @@
+/* GNOME-native translucent Shell surfaces, themed by context. */
+
+/* Quick Settings: native panel spacing, pill toggles, subtle glass fills */
+.quick-settings {
+    padding: 14px !important;
+    border-radius: 24px !important;
+}
+.quick-toggle,
+.quick-toggle-has-menu {
+    border-radius: 14px !important;
+    background-color: transparent !important;
+    box-shadow: none !important;
+}
+.quick-toggle-has-menu .quick-toggle:ltr {
+    border-radius: 14px 0 0 14px !important;
+}
+.quick-toggle-has-menu .quick-toggle:rtl {
+    border-radius: 0 14px 14px 0 !important;
+}
+.quick-toggle-has-menu .quick-toggle:ltr:last-child {
+    border-radius: 14px !important;
+}
+.quick-toggle-has-menu .quick-toggle:rtl:last-child {
+    border-radius: 14px !important;
+}
+.quick-toggle-has-menu .quick-toggle-menu-button:ltr {
+    border-radius: 0 14px 14px 0 !important;
+}
+.quick-toggle-has-menu .quick-toggle-menu-button:rtl {
+    border-radius: 14px 0 0 14px !important;
+}
+.quick-toggle-menu {
+    border-radius: 16px !important;
+    background-color: rgba(0, 0, 0, 0.18) !important;
+}
+
+/* Quick settings controls: fill over the glass, accent when active */
+.quick-toggle.button,
+.quick-toggle-has-menu .quick-toggle,
+.quick-toggle-menu-button,
+.quick-settings .icon-button {
+    background-color: rgba(255, 255, 255, 0.10) !important;
+    color: #ffffff !important;
+    box-shadow: none !important;
+}
+.quick-toggle.button:hover,
+.quick-toggle-has-menu .quick-toggle:hover,
+.quick-toggle-menu-button:hover,
+.quick-settings .icon-button:hover {
+    background-color: rgba(255, 255, 255, 0.15) !important;
+}
+.quick-toggle.button:active,
+.quick-toggle-has-menu .quick-toggle:active,
+.quick-toggle-menu-button:active,
+.quick-settings .icon-button:active {
+    background-color: rgba(255, 255, 255, 0.22) !important;
+}
+/* Active controls use GNOME accent blue */
+.quick-toggle:checked,
+.quick-toggle.button:checked,
+.quick-toggle-has-menu .quick-toggle:checked,
+.quick-toggle-menu-button:checked,
+.quick-toggle-has-menu:checked .quick-toggle-menu-button,
+.quick-toggle-has-menu:checked .quick-toggle:checked {
+    background-color: st-darken(-st-accent-color, 10%) !important;
+    color: #ffffff !important;
+}
+.quick-toggle:checked:hover,
+.quick-toggle.button:checked:hover,
+.quick-toggle-has-menu .quick-toggle:checked:hover,
+.quick-toggle-menu-button:checked:hover,
+.quick-toggle-has-menu:checked .quick-toggle-menu-button:hover,
+.quick-toggle-has-menu:checked .quick-toggle:checked:hover {
+    background-color: st-darken(-st-accent-color, 15%) !important;
+}
+.quick-toggle:checked:active,
+.quick-toggle.button:checked:active,
+.quick-toggle-has-menu .quick-toggle:checked:active,
+.quick-toggle-menu-button:checked:active,
+.quick-toggle-has-menu:checked .quick-toggle-menu-button:active,
+.quick-toggle-has-menu:checked .quick-toggle:checked:active {
+    background-color: st-darken(-st-accent-color, 20%) !important;
+}
+.quick-toggle:focus,
+.quick-toggle.button:focus,
+.quick-toggle-menu-button:focus,
+.quick-slider .icon-button:focus,
+.quick-settings .icon-button:focus {
+    box-shadow: inset 0 0 0 2px #ffffff !important;
+}
+
+/* Sliders' icon buttons: flat until hovered, like native GNOME */
+.quick-slider .icon-button,
+.quick-slider .icon-button.flat,
+.quick-settings .quick-slider .icon-button,
+.quick-settings .quick-slider .icon-button.flat,
+.bms-popup-background-dark .quick-slider .icon-button,
+.bms-popup-background-dark .quick-slider .icon-button.flat,
+.bms-popup-background-light .quick-slider .icon-button,
+.bms-popup-background-light .quick-slider .icon-button.flat,
+.bms-popup-background-dark .quick-settings .quick-slider .icon-button.flat,
+.bms-popup-background-light .quick-settings .quick-slider .icon-button.flat {
+    background-color: transparent !important;
+    box-shadow: none !important;
+    border-radius: 999px !important;
+}
+.quick-slider .icon-button:hover,
+.quick-slider .icon-button.flat:hover,
+.quick-settings .quick-slider .icon-button:hover,
+.quick-settings .quick-slider .icon-button.flat:hover,
+.bms-popup-background-dark .quick-slider .icon-button:hover,
+.bms-popup-background-dark .quick-slider .icon-button.flat:hover,
+.bms-popup-background-light .quick-slider .icon-button:hover,
+.bms-popup-background-light .quick-slider .icon-button.flat:hover,
+.bms-popup-background-dark .quick-settings .quick-slider .icon-button.flat:hover,
+.bms-popup-background-light .quick-settings .quick-slider .icon-button.flat:hover {
+    background-color: rgba(255, 255, 255, 0.10) !important;
+}
+.quick-slider .icon-button:active,
+.quick-slider .icon-button.flat:active,
+.quick-settings .quick-slider .icon-button:active,
+.quick-settings .quick-slider .icon-button.flat:active,
+.bms-popup-background-dark .quick-slider .icon-button:active,
+.bms-popup-background-dark .quick-slider .icon-button.flat:active,
+.bms-popup-background-light .quick-slider .icon-button:active,
+.bms-popup-background-light .quick-slider .icon-button.flat:active,
+.bms-popup-background-dark .quick-settings .quick-slider .icon-button.flat:active,
+.bms-popup-background-light .quick-settings .quick-slider .icon-button.flat:active {
+    background-color: rgba(255, 255, 255, 0.18) !important;
+}
+/* Calendar */
+.calendar .calendar-day,
+.calendar .calendar-day-heading,
+.calendar .calendar-month-header .calendar-month-label,
+.calendar .calendar-month-header .pager-button {
+    background-color: transparent !important;
+}
+.calendar .calendar-day:hover,
+.calendar .calendar-month-header .pager-button:hover {
+    background-color: rgba(255, 255, 255, 0.10) !important;
+}
+.calendar .calendar-day:selected,
+.calendar .calendar-day:active,
+.calendar .calendar-day:checked {
+    background-color: transparent !important;
+}
+.calendar .calendar-day.calendar-today {
+    background-color: st-darken(-st-accent-color, 10%) !important;
+    color: #ffffff !important;
+}
+
+/* GDM greeter: avoid accent variable quirks, keep today readable */
+.lucent-gdm .calendar .calendar-day.calendar-today {
+    background-color: #2d72c7 !important;
+    color: #ffffff !important;
+}
+.calendar .calendar-month-header .calendar-month-label {
+    font-weight: 700 !important;
+}
+
+/* Calendar cards: subtle native card steps over the glass */
+.events-button,
+.world-clocks-button,
+.weather-button {
+    border-radius: 14px !important;
+    background-color: rgba(255, 255, 255, 0.07) !important;
+    border: none !important;
+    box-shadow: none !important;
+}
+.events-button:hover,
+.world-clocks-button:hover,
+.weather-button:hover {
+    background-color: rgba(255, 255, 255, 0.10) !important;
+}
+
+/* Notification actions: pill controls with a light fill over glass */
+.notification-button,
+.message .message-header .message-expand-button,
+.message .message-header .message-close-button {
+    border-radius: 14px !important;
+    background-color: rgba(255, 255, 255, 0.10) !important;
+    color: #ffffff !important;
+    box-shadow: none !important;
+}
+.notification-button:hover,
+.message .message-header .message-expand-button:hover,
+.message .message-header .message-close-button:hover {
+    background-color: rgba(255, 255, 255, 0.16) !important;
+}
+.notification-button:active,
+.message .message-header .message-expand-button:active,
+.message .message-header .message-close-button:active {
+    background-color: rgba(255, 255, 255, 0.22) !important;
+}
+.notification-button:focus,
+.message .message-header .message-expand-button:focus,
+.message .message-header .message-close-button:focus {
+    box-shadow: inset 0 0 0 2px #ffffff !important;
+}
+
+/* Screenshot UI: translucent glass controls with native GNOME geometry */
+.screenshot-ui-type-button,
+.screenshot-ui-show-pointer-button {
+    background-color: rgba(255, 255, 255, 0.10) !important;
+    color: #ffffff !important;
+}
+.screenshot-ui-type-button:hover,
+.screenshot-ui-show-pointer-button:hover {
+    background-color: rgba(255, 255, 255, 0.15) !important;
+}
+.screenshot-ui-type-button:active,
+.screenshot-ui-show-pointer-button:active {
+    background-color: rgba(255, 255, 255, 0.22) !important;
+}
+.screenshot-ui-type-button:checked,
+.screenshot-ui-show-pointer-button:checked,
+.screenshot-ui-type-button:focus,
+.screenshot-ui-show-pointer-button:focus {
+    background-color: rgba(255, 255, 255, 0.18) !important;
+    box-shadow: inset 0 0 0 2px #ffffff !important;
+}
+.screenshot-ui-type-button:insensitive,
+.screenshot-ui-show-pointer-button:insensitive {
+    background-color: rgba(255, 255, 255, 0.06) !important;
+    color: rgba(255, 255, 255, 0.45) !important;
+}
+.screenshot-ui-shot-cast-button {
+    color: #ffffff !important;
+}
+.screenshot-ui-shot-cast-button:hover {
+    background-color: rgba(255, 255, 255, 0.15) !important;
+}
+.screenshot-ui-shot-cast-button:focus {
+    background-color: rgba(255, 255, 255, 0.15) !important;
+    box-shadow: inset 0 0 0 2px #ffffff !important;
+}
+.screenshot-ui-shot-cast-button:active {
+    background-color: rgba(255, 255, 255, 0.25) !important;
+}
+.screenshot-ui-shot-cast-button:checked {
+    background-color: rgba(255, 255, 255, 0.85) !important;
+    color: #222226 !important;
+}
+.screenshot-ui-close-button {
+    background-color: rgba(46, 46, 50, 0.82) !important;
+    color: #fafafb !important;
+}
+.screenshot-ui-close-button:hover {
+    background-color: rgba(62, 62, 68, 0.90) !important;
+}
+.screenshot-ui-close-button:active {
+    background-color: rgba(78, 78, 86, 0.94) !important;
+}
+.screenshot-ui-close-button:focus {
+    box-shadow: inset 0 0 0 2px #ffffff !important;
+}
+
+/* Shared radius scale: 24px large panels, 16px menus/submenus/cards, 14px chips/buttons */
+.popup-menu-content,
+.candidate-popup-content,
+.datemenu-popover {
+    border-radius: 16px !important;
+}
+.quick-settings {
+    border-radius: 24px !important;
+}
+.message,
+.notification-banner {
+    border-radius: 16px !important;
+    margin-top: 8px !important;
+    border-color: transparent !important;
+}
+.popup-menu-item {
+    border-radius: 12px !important;
+}
+
+#panel.lucent-fullscreen {
+    background-color: rgba(24, 24, 27, 0.90) !important;
+}
+
+/* GDM greeter: let our lock-screen-style blurred background show through. */
+#lockDialogGroup.lucent-gdm {
+    background-color: transparent !important;
+}
+
+/* GDM greeter: glass surfaces matching the logged-in Shell */
+.lucent-gdm #panel.login-screen {
+    background-color: transparent !important;
+    height: 24px !important;
+    font-size: 10pt !important;
+}
+.lucent-gdm #panel.login-screen .panel-button {
+    background-color: transparent !important;
+    box-shadow: inset 0 0 0 100px transparent !important;
+    -natural-hpadding: 8px !important;
+    -minimum-hpadding: 8px !important;
+}
+.lucent-gdm #panel.login-screen .panel-button:hover,
+.lucent-gdm #panel.login-screen .panel-button:focus {
+    background-color: rgba(255, 255, 255, 0.12) !important;
+    box-shadow: none !important;
+}
+.lucent-gdm #panel.login-screen .panel-button:active,
+.lucent-gdm #panel.login-screen .panel-button:checked {
+    background-color: rgba(255, 255, 255, 0.20) !important;
+    box-shadow: none !important;
+}
+.lucent-gdm #panel.login-screen .panel-button.clock-display,
+.lucent-gdm #panel.login-screen .panel-button.clock-display:hover,
+.lucent-gdm #panel.login-screen .panel-button.clock-display:focus,
+.lucent-gdm #panel.login-screen .panel-button.clock-display:active,
+.lucent-gdm #panel.login-screen .panel-button.clock-display:checked {
+    background-color: transparent !important;
+    box-shadow: none !important;
+}
+
+.lucent-gdm .popup-menu-content,
+.lucent-gdm .candidate-popup-content {
+    background-color: rgba(38, 38, 42, 0.72) !important;
+    border: 1px solid rgba(255, 255, 255, 0.06) !important;
+    box-shadow: 0 4px 16px 2px rgba(0, 0, 0, 0.20) !important;
+}
+.lucent-gdm .popup-menu-item {
+    background-color: transparent !important;
+    box-shadow: none !important;
+}
+.lucent-gdm .popup-menu-item:hover,
+.lucent-gdm .popup-menu-item:selected,
+.lucent-gdm .popup-menu-item:checked {
+    background-color: rgba(255, 255, 255, 0.16) !important;
+}
+.lucent-gdm .popup-menu-item:active {
+    background-color: rgba(255, 255, 255, 0.24) !important;
+}
+.lucent-gdm .popup-menu-item:insensitive {
+    background-color: transparent !important;
+}
+
+.lucent-gdm .login-dialog-user-list-view .login-dialog-user-list .login-dialog-user-list-item {
+    background-color: rgba(255, 255, 255, 0.07) !important;
+}
+.lucent-gdm .login-dialog-user-list-view .login-dialog-user-list .login-dialog-user-list-item:hover {
+    background-color: rgba(255, 255, 255, 0.11) !important;
+}
+.lucent-gdm .login-dialog-user-list-view .login-dialog-user-list .login-dialog-user-list-item:selected,
+.lucent-gdm .login-dialog-user-list-view .login-dialog-user-list .login-dialog-user-list-item:focus {
+    background-color: rgba(255, 255, 255, 0.16) !important;
+}
+.lucent-gdm .login-dialog-user-list-view .login-dialog-user-list .login-dialog-user-list-item:selected:hover,
+.lucent-gdm .login-dialog-user-list-view .login-dialog-user-list .login-dialog-user-list-item:focus:hover {
+    background-color: rgba(255, 255, 255, 0.20) !important;
+}
+.lucent-gdm .login-dialog-user-list-view .login-dialog-user-list .login-dialog-user-list-item:active {
+    background-color: rgba(255, 255, 255, 0.22) !important;
+}
+.lucent-gdm .login-dialog-user-list-view .login-dialog-user-list .login-dialog-user-list-item:insensitive {
+    background-color: rgba(255, 255, 255, 0.04) !important;
+}
+
+.lucent-gdm .login-dialog-button.a11y-button,
+.lucent-gdm .login-dialog-button.cancel-button,
+.lucent-gdm .login-dialog-button.switch-user-button,
+.lucent-gdm .login-dialog-button.login-dialog-auth-menu-button,
+.lucent-gdm .login-dialog-button.login-dialog-session-list-button {
+    background-color: rgba(255, 255, 255, 0.10) !important;
+    color: #ffffff !important;
+    box-shadow: none !important;
+}
+.lucent-gdm .login-dialog-button.a11y-button:hover,
+.lucent-gdm .login-dialog-button.cancel-button:hover,
+.lucent-gdm .login-dialog-button.switch-user-button:hover,
+.lucent-gdm .login-dialog-button.login-dialog-auth-menu-button:hover,
+.lucent-gdm .login-dialog-button.login-dialog-session-list-button:hover {
+    background-color: rgba(255, 255, 255, 0.15) !important;
+}
+.lucent-gdm .login-dialog-button.a11y-button:active,
+.lucent-gdm .login-dialog-button.cancel-button:active,
+.lucent-gdm .login-dialog-button.switch-user-button:active,
+.lucent-gdm .login-dialog-button.login-dialog-auth-menu-button:active,
+.lucent-gdm .login-dialog-button.login-dialog-session-list-button:active {
+    background-color: rgba(255, 255, 255, 0.22) !important;
+}
+.lucent-gdm .login-dialog-button.a11y-button:insensitive,
+.lucent-gdm .login-dialog-button.cancel-button:insensitive,
+.lucent-gdm .login-dialog-button.switch-user-button:insensitive,
+.lucent-gdm .login-dialog-button.login-dialog-auth-menu-button:insensitive,
+.lucent-gdm .login-dialog-button.login-dialog-session-list-button:insensitive {
+    background-color: rgba(255, 255, 255, 0.05) !important;
+    color: rgba(255, 255, 255, 0.45) !important;
+}
+.lucent-gdm .login-dialog-button.a11y-button:focus,
+.lucent-gdm .login-dialog-button.cancel-button:focus,
+.lucent-gdm .login-dialog-button.switch-user-button:focus,
+.lucent-gdm .login-dialog-button.login-dialog-auth-menu-button:focus,
+.lucent-gdm .login-dialog-button.login-dialog-session-list-button:focus {
+    box-shadow: inset 0 0 0 2px #ffffff !important;
+}
+
+.lucent-gdm .login-dialog-not-listed-button,
+.lucent-gdm .login-dialog-not-listed-button:hover,
+.lucent-gdm .login-dialog-not-listed-button:active {
+    background-color: transparent !important;
+    color: #ffffff !important;
+    box-shadow: none !important;
+}
+.lucent-gdm .login-dialog-not-listed-button:hover {
+    background-color: rgba(255, 255, 255, 0.08) !important;
+}
+.lucent-gdm .login-dialog-not-listed-button:active {
+    background-color: rgba(255, 255, 255, 0.14) !important;
+}
+.lucent-gdm .login-dialog-not-listed-button:focus {
+    box-shadow: inset 0 0 0 2px #ffffff !important;
+}
+
+.lucent-gdm .login-dialog .login-dialog-prompt-entry {
+    background-color: rgba(255, 255, 255, 0.10) !important;
+    color: #ffffff !important;
+}
+.lucent-gdm .login-dialog .login-dialog-prompt-entry:hover {
+    background-color: rgba(255, 255, 255, 0.14) !important;
+}
+.lucent-gdm .login-dialog .login-dialog-prompt-entry:focus {
+    background-color: rgba(255, 255, 255, 0.14) !important;
+    box-shadow: inset 0 0 0 2px #ffffff !important;
+}
+
+/* Workspace switcher indicator dots on the dark glass surface */
+.bms-popup-surface-dark .ws-switcher-indicator,
+.bms-popup-background-dark .ws-switcher-indicator {
+    background-color: rgba(255, 255, 255, 0.55) !important;
+}
+.bms-popup-surface-dark .ws-switcher-indicator:active,
+.bms-popup-background-dark .ws-switcher-indicator:active {
+    background-color: #ffffff !important;
+}
+
+/* Popup menu items: clear hover/active contrast over translucent glass cards */
+.popup-menu-item:hover,
+.popup-menu-item:focus,
+.popup-menu-item:selected {
+    color: #ffffff !important;
+    background-color: rgba(255, 255, 255, 0.16) !important;
+}
+.popup-menu-item:active,
+.popup-menu-item:open,
+.popup-menu-item:checked {
+    color: #ffffff !important;
+    background-color: rgba(255, 255, 255, 0.24) !important;
+}
+
+/* Dividers: subtle on glass, clearer inside raised cards */
+.popup-separator-menu-item .popup-separator-menu-item-separator {
+    background-color: rgba(255, 255, 255, 0.14) !important;
+}
+.quick-toggle-menu .popup-separator-menu-item .popup-separator-menu-item-separator {
+    background-color: rgba(255, 255, 255, 0.18) !important;
+}
+.quick-toggle-has-menu .quick-toggle-separator {
+    background-color: rgba(255, 255, 255, 0.22) !important;
+}
+.quick-toggle-has-menu:checked .quick-toggle-separator {
+    background-color: st-mix(-st-accent-fg-color, -st-accent-color, 30%) !important;
+}
+
+/* macOS-style surfaces: no hard outlines. Cards use tonal fills; floating
+   surfaces get a faint luminous edge and soft layered depth instead of a border. */
+.popup-menu-content,
+.candidate-popup-content,
+.datemenu-popover,
+.quick-settings,
+.quick-toggle-menu,
+.popup-sub-menu,
+.message,
+.notification-banner,
+.quick-toggle,
+.quick-toggle-has-menu,
+.events-button,
+.world-clocks-button,
+.weather-button,
+.message-media-control {
+    border: none !important;
+}
+
+.popup-menu-content,
+.bms-popup-background-dark .popup-menu-content,
+.bms-popup-surface-dark .popup-menu-content,
+.bms-popup-background-light .popup-menu-content,
+.bms-popup-surface-light .popup-menu-content,
+.candidate-popup-content,
+.bms-popup-background-dark .candidate-popup-content,
+.bms-popup-surface-dark .candidate-popup-content,
+.bms-popup-background-light .candidate-popup-content,
+.bms-popup-surface-light .candidate-popup-content,
+.datemenu-popover,
+.bms-popup-background-dark .datemenu-popover,
+.bms-popup-surface-dark .datemenu-popover,
+.bms-popup-background-light .datemenu-popover,
+.bms-popup-surface-light .datemenu-popover,
+.quick-settings,
+.bms-popup-background-dark .quick-settings,
+.bms-popup-surface-dark .quick-settings,
+.bms-popup-background-light .quick-settings,
+.bms-popup-surface-light .quick-settings,
+.modal-dialog,
+.bms-popup-background-dark .modal-dialog,
+.bms-popup-surface-dark .modal-dialog,
+.bms-popup-background-light .modal-dialog,
+.bms-popup-surface-light .modal-dialog,
+.run-dialog,
+.bms-popup-background-dark .run-dialog,
+.bms-popup-surface-dark .run-dialog,
+.bms-popup-background-light .run-dialog,
+.bms-popup-surface-light .run-dialog,
+.clipboard-dialog,
+.bms-popup-background-dark .clipboard-dialog,
+.bms-popup-surface-dark .clipboard-dialog,
+.bms-popup-background-light .clipboard-dialog,
+.bms-popup-surface-light .clipboard-dialog,
+.screenshot-ui-panel,
+.bms-popup-background-dark .screenshot-ui-panel,
+.bms-popup-surface-dark .screenshot-ui-panel,
+.bms-popup-background-light .screenshot-ui-panel,
+.bms-popup-surface-light .screenshot-ui-panel,
+.switcher-list,
+.bms-popup-background-dark .switcher-list,
+.bms-popup-surface-dark .switcher-list,
+.bms-popup-background-light .switcher-list,
+.bms-popup-surface-light .switcher-list,
+.workspace-switcher,
+.bms-popup-background-dark .workspace-switcher,
+.bms-popup-surface-dark .workspace-switcher,
+.bms-popup-background-light .workspace-switcher,
+.bms-popup-surface-light .workspace-switcher,
+.osd-window,
+.bms-popup-background-dark .osd-window,
+.bms-popup-surface-dark .osd-window,
+.bms-popup-background-light .osd-window,
+.bms-popup-surface-light .osd-window,
+.resize-popup,
+.bms-popup-background-dark .resize-popup,
+.bms-popup-surface-dark .resize-popup,
+.bms-popup-background-light .resize-popup,
+.bms-popup-surface-light .resize-popup,
+#LookingGlassDialog,
+.bms-popup-background-dark #LookingGlassDialog,
+.bms-popup-surface-dark #LookingGlassDialog,
+.bms-popup-background-light #LookingGlassDialog,
+.bms-popup-surface-light #LookingGlassDialog,
+.bms-keyboard-surface,
+.bms-popup-background-dark .bms-keyboard-surface,
+.bms-popup-surface-dark .bms-keyboard-surface,
+.bms-popup-background-light .bms-keyboard-surface,
+.bms-popup-surface-light .bms-keyboard-surface {
+    border: none !important;
+    box-shadow: 0 8px 24px 0 rgba(0, 0, 0, 0.20) !important;
+}
+
+/* High-contrast focus rings for keyboard accessibility; only visible on focus. */
+.quick-toggle:focus,
+.quick-toggle.button:focus,
+.quick-toggle-has-menu .quick-toggle:focus,
+.quick-toggle-menu-button:focus,
+.quick-toggle-has-menu .quick-toggle-menu-button:focus,
+.quick-slider .icon-button:focus,
+.quick-settings .quick-slider .icon-button:focus,
+.quick-settings .quick-slider .icon-button.flat:focus,
+.bms-popup-background-dark .quick-slider .icon-button:focus,
+.bms-popup-background-dark .quick-slider .icon-button.flat:focus,
+.bms-popup-background-light .quick-slider .icon-button:focus,
+.bms-popup-background-light .quick-slider .icon-button.flat:focus,
+.bms-popup-background-dark .quick-settings .quick-slider .icon-button.flat:focus,
+.bms-popup-background-light .quick-settings .quick-slider .icon-button.flat:focus,
+.quick-settings .icon-button:focus,
+.quick-slider .slider-bin:focus,
+.notification-button:focus,
+.message .message-header .message-expand-button:focus,
+.message .message-header .message-close-button:focus,
+.message-media-control:focus,
+.events-button:focus,
+.world-clocks-button:focus,
+.weather-button:focus,
+.quick-toggle-menu:focus,
+.message:focus,
+.calendar .calendar-day:focus,
+.calendar .calendar-day.calendar-today:focus,
+.calendar .calendar-day-heading:focus,
+.calendar .calendar-month-header .pager-button:focus,
+.modal-dialog .modal-dialog-button-box .modal-dialog-button:focus,
+.switcher-list .item-box:focus,
+.overview-tile:focus,
+.grid-search-result:focus,
+.app-folder:focus,
+.app-folder-dialog .overview-tile:focus,
+.app-folder-dialog .grid-search-result:focus,
+.keyboard-key:focus,
+.screenshot-ui-type-button:focus,
+.screenshot-ui-show-pointer-button:focus,
+.screenshot-ui-shot-cast-button:focus,
+.screenshot-ui-close-button:focus {
+    box-shadow: inset 0 0 0 2px #ffffff !important;
+}
+
+.lucent-gdm .login-dialog-user-list-view .login-dialog-user-list .login-dialog-user-list-item:focus {
+    box-shadow: inset 0 0 0 2px #ffffff !important;
+}
+
+/* In-panel cards and toggles rely on tonal fills and focus rings, not
+   outlines; outlines are reserved for floating surfaces and dialogs. */
+.quick-toggle,
+.quick-toggle-has-menu,
+.quick-toggle-menu,
+.events-button,
+.world-clocks-button,
+.weather-button,
+.message,
+.notification-banner,
+.message-media-control {
+    border: none !important;
+}
+
+/* Modal dialogs stay opaque like stock GNOME; glass is for menus and panels. */
+.modal-dialog,
+.bms-popup-background-dark .modal-dialog,
+.bms-popup-surface-dark .modal-dialog,
+.bms-popup-background-light .modal-dialog,
+.bms-popup-surface-light .modal-dialog {
+    background-color: #36363a !important;
+}

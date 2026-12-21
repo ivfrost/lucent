@@ -1,0 +1,281 @@
+diff --git a/components/applications/index.js b/components/applications/index.js
+index 1194fb0..5bf2a88 100644
+--- a/components/applications/index.js
++++ b/components/applications/index.js
+@@ -63,7 +63,7 @@ export const ApplicationsBlur = class ApplicationsBlur {
+             global.display,
+             'window-entered-monitor',
+             (_display, _monitor, meta_window) => {
+-                if (meta_window.blur_actor && this.settings.applications.STATIC_BLUR)
++                if (meta_window.blur_actor && this.uses_static_blur(meta_window))
+                     this.update_size(meta_window);
+             }
+         );
+@@ -129,6 +129,11 @@ export const ApplicationsBlur = class ApplicationsBlur {
+         );
+     }
+ 
++    /// Honour Blur my Shell's static/dynamic pipeline choice for every app.
++    uses_static_blur(meta_window) {
++        return this.settings.applications.STATIC_BLUR;
++    }
++
+     /// Iterate through all existing windows and add blur as needed.
+     update_all_windows() {
+         this.rules.update();
+@@ -201,7 +206,7 @@ export const ApplicationsBlur = class ApplicationsBlur {
+             () => this.update_size(meta_window)
+         );
+ 
+-        if (this.settings.applications.STATIC_BLUR) {
++        if (this.uses_static_blur(meta_window)) {
+             this.connect_blur_signal(
+                 meta_window,
+                 meta_window,
+@@ -265,7 +270,7 @@ export const ApplicationsBlur = class ApplicationsBlur {
+             window_actor,
+             'child-added',
+             () => {
+-                if (this.settings.applications.STATIC_BLUR
++                if (this.uses_static_blur(meta_window)
+                     && meta_window.get_client_type() === Meta.WindowClientType.X11)
+                     window_actor.set_child_below_sibling(meta_window.blur_actor, null);
+                 this.reconcile_window_visibility(meta_window);
+@@ -295,7 +300,7 @@ export const ApplicationsBlur = class ApplicationsBlur {
+     update_size(meta_window) {
+         const blur_actor = meta_window.blur_actor;
+ 
+-        if (this.settings.applications.STATIC_BLUR) {
++        if (this.uses_static_blur(meta_window)) {
+             const window_monitor_index = meta_window.get_monitor();
+             const monitor = Main.layoutManager.monitors[window_monitor_index];
+             if (!monitor)
+@@ -338,7 +343,7 @@ export const ApplicationsBlur = class ApplicationsBlur {
+ 
+         let blur_actor;
+ 
+-        if (this.settings.applications.STATIC_BLUR) {
++        if (this.uses_static_blur(meta_window)) {
+             blur_actor = new StaticBlur({
+                 name: BLUR_ACTOR_NAME,
+                 monitorIndex: meta_window.get_monitor(),
+@@ -394,7 +399,7 @@ export const ApplicationsBlur = class ApplicationsBlur {
+ 
+         let use_0_radius = !this.settings.applications.CORNER_WHEN_MAXIMIZED && (is_maximized || is_fullscreen);
+ 
+-        if (this.settings.applications.STATIC_BLUR) {
++        if (this.uses_static_blur(meta_window)) {
+             meta_window.blur_actor.updateCorners();
+             meta_window.blur_actor.setStraightCorners(use_0_radius);
+         } else {
+@@ -467,7 +472,7 @@ export const ApplicationsBlur = class ApplicationsBlur {
+             if (!meta_window.blur_actor)
+                 return;
+ 
+-            if (this.settings.applications.STATIC_BLUR)
++            if (this.uses_static_blur(meta_window))
+                 meta_window.blur_actor.setPipeline(pipeline_id);
+             else
+                 meta_window.bg_manager._bms_pipeline.change_pipeline_to(pipeline_id);
+diff --git a/components/dock/dock_surface.js b/components/dock/dock_surface.js
+index d8da095..972c2c2 100644
+--- a/components/dock/dock_surface.js
++++ b/components/dock/dock_surface.js
+@@ -42,6 +42,7 @@ export class DockSurface {
+         this.connections = new Connections();
+         this.update_id = 0;
+         this.cached_parent = null;
++        this.overridden = false;
+ 
+         const schedule_update = () => this.schedule_update();
+         this.connections.connect(this.dash, GEOMETRY_SIGNALS, schedule_update);
+@@ -141,7 +142,10 @@ export class DockSurface {
+     // IMPORTANT: do never call this in a mutable `this.dash_blur.dashes.forEach`
+     remove_dash_blur() {
+         this.connections.disconnect_all();
+-        this.remove_style_classes();
++        if (this.overridden) {
++            this.overridden = false;
++            this.remove_style_classes();
++        }
+         this.destroy_dash();
+         this.dash_blur.dashes.splice(this.dash_blur.dashes.indexOf(this), 1);
+     }
+@@ -153,6 +157,7 @@ export class DockSurface {
+ 
+     override_style() {
+         this.remove_style_classes();
++        this.overridden = true;
+ 
+         const style_index = get_component_style(
+             this.settings.dash_to_dock.STYLE_DASH_TO_DOCK,
+@@ -169,6 +174,11 @@ export class DockSurface {
+     }
+ 
+     remove_style() {
++        // With override-background off, Blur my Shell has not touched Dash to
++        // Dock's style classes; avoid re-entering its theme manager at all.
++        if (!this.overridden)
++            return;
++        this.overridden = false;
+         this.remove_style_classes();
+         this.refresh_dock_theme();
+     }
+diff --git a/components/panel/index.js b/components/panel/index.js
+index 2beae98..a9f0ad8 100644
+--- a/components/panel/index.js
++++ b/components/panel/index.js
+@@ -45,6 +45,7 @@ export const PanelBlur = class PanelBlur {
+         this.enabled = false;
+         this._in_overview = false;
+         this.hidetopbar_active = false;
++        this.panel_ready_id = 0;
+     }
+ 
+     enable() {
+@@ -99,6 +100,24 @@ export const PanelBlur = class PanelBlur {
+                 this.update_pipeline();
+             this.update_visibility();
+         });
++
++        this.connections.connect(global.display, 'in-fullscreen-changed',
++            () => this.update_fullscreen_class());
++        this.connections.connect(global.display, 'notify::focus-window',
++            () => this.update_fullscreen_class());
++        this.update_fullscreen_class();
++    }
++
++    /// Keep the top bar opaque while a fullscreen window covers its monitor.
++    update_fullscreen_class() {
++        const monitor = Main.layoutManager.primaryMonitor;
++        const fullscreen = Boolean(monitor && global.display.get_monitor_in_fullscreen(monitor.index));
++        this.actors_list.forEach(actors => {
++            if (fullscreen)
++                actors.widgets.panel.add_style_class_name('lucent-fullscreen');
++            else
++                actors.widgets.panel.remove_style_class_name('lucent-fullscreen');
++        });
+     }
+ 
+     reset() {
+@@ -172,6 +191,7 @@ export const PanelBlur = class PanelBlur {
+             should_override: true,
+         };
+         this.actors_list.push(actors);
++        this.update_fullscreen_class();
+ 
+         this.connect_actor_signals(actors,
+             panel,
+@@ -542,10 +562,36 @@ export const PanelBlur = class PanelBlur {
+         else
+             style = null;
+ 
++        // Keep the native panel background until the static blur has actually
++        // painted; otherwise a slow first paint leaves the panel transparent.
++        if (style && actors.static_blur && !actors.widgets.background.isReady()) {
++            style = null;
++            this.queue_panel_ready_update();
++        }
+         set_overview_transition(actors, Boolean(style) && overview_transition);
+         set_panel_style_class(actors, style, this.settings);
+     }
+ 
++    queue_panel_ready_update() {
++        if (this.panel_ready_id)
++            return;
++        this.panel_ready_id = GLib.timeout_add(GLib.PRIORITY_DEFAULT, 50, () => {
++            this.panel_ready_id = 0;
++            if (!this.enabled)
++                return GLib.SOURCE_REMOVE;
++            let pending = false;
++            for (const actors of this.actors_list) {
++                if (actors.static_blur && !actors.widgets.background.isReady())
++                    pending = true;
++            }
++            for (const actors of this.actors_list)
++                this.update_panel_background_style(actors);
++            if (pending)
++                this.queue_panel_ready_update();
++            return GLib.SOURCE_REMOVE;
++        });
++    }
++
+     panel_hide_blur_dynamically() {
+         if (blurs_on_proximity(this.settings))
+             this.hide();
+@@ -655,6 +701,10 @@ export const PanelBlur = class PanelBlur {
+ 
+         this.discovery.disable();
+         this.clear_visibility_update();
++        if (this.panel_ready_id) {
++            GLib.source_remove(this.panel_ready_id);
++            this.panel_ready_id = 0;
++        }
+ 
+         this._dirty = true;
+ 
+diff --git a/extension.js b/extension.js
+index 556d290..4803fb3 100644
+--- a/extension.js
++++ b/extension.js
+@@ -180,9 +180,9 @@ export default class BlurMyShell extends Extension {
+             }
+         );
+ 
+-        // the startup animation shows the overview and the dash, so they are blurred right away
++        // The startup animation shows the overview, so blur it right away.
++        // Dock blur waits for startup-complete to avoid racing Dash to Dock.
+         this._enable_component(this._overview_blur, this._settings.overview.BLUR);
+-        this._enable_component(this._dash_to_dock_blur, this._settings.dash_to_dock.BLUR);
+     }
+ 
+     /// Disables the components related to the user session (everything except lockscreen blur and
+diff --git a/render/backdrop/capture.js b/render/backdrop/capture.js
+index 02be6ed..9316f2b 100644
+--- a/render/backdrop/capture.js
++++ b/render/backdrop/capture.js
+@@ -331,6 +331,13 @@ export const BackdropCaptureEffect = GObject.registerClass({
+ 
+     vfunc_paint_node(node, paintContext) {
+         const actor = this.get_actor();
++        if (actor.is_in_clone_paint()) {
++            // Window previews in Alt+Tab and the overview paint the window actor inside
++            // a clone; capturing a live backdrop there flickers and blurs. Let the
++            // clone's translucent areas show the backdrop of the switcher instead.
++            node.add_child(new Clutter.ActorNode(actor, -1));
++            return;
++        }
+         let sourceFramebuffer = get_view_framebuffer(paintContext);
+         if (!sourceFramebuffer) {
+             // like a screenshot taken while another extension copies the surface every frame
+diff --git a/render/backdrop/output.js b/render/backdrop/output.js
+index 6cab970..c86c299 100644
+--- a/render/backdrop/output.js
++++ b/render/backdrop/output.js
+@@ -16,6 +16,8 @@ export const BackdropOutputEffect = GObject.registerClass({
+ 
+     vfunc_paint_node(node, _paintContext, _flags) {
+         const actor = this.get_actor();
++        if (actor.is_in_clone_paint())
++            return;
+         const opacity = actor.get_paint_opacity() / 255;
+         const targets = this.capture.outputTargets();
+ 
+diff --git a/render/static_blur/static_blur.js b/render/static_blur/static_blur.js
+index 2eac687..1957e9f 100644
+--- a/render/static_blur/static_blur.js
++++ b/render/static_blur/static_blur.js
+@@ -130,6 +130,13 @@ export const StaticBlur = GObject.registerClass({
+         this.updateBackground(true);
+     }
+ 
++    /// Whether the static blur has a painted background to show.
++    isReady() {
++        if (this.background)
++            return Boolean(this.background.capture?.valid && this.background.capture.target);
++        return this.own !== null;
++    }
++
+     /// The shared backgrounds are made anew for the new monitors. A monitor that is gone leaves
+     /// nothing to show until the surface is moved to another one.
+     updateMonitor() {

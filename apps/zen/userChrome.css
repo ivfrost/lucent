@@ -1,0 +1,41 @@
+/* Lucent: translucent workspace glass matching the GNOME top bar. */
+@media (prefers-color-scheme: light) {
+  :root, :root #browser, zen-workspace, zen-workspace-collapsible-pins,
+  #navigator-toolbox, #zen-main-app-wrapper, #urlbar { color-scheme: light !important; }
+  :root, zen-workspace, zen-workspace-collapsible-pins {
+    --toolbox-textcolor: #15141a !important;
+    --toolbox-textcolor-inactive: #15141a !important;
+  }
+}
+@media (prefers-color-scheme: dark) {
+  :root, :root #browser, zen-workspace, zen-workspace-collapsible-pins,
+  #navigator-toolbox, #zen-main-app-wrapper, #urlbar { color-scheme: dark !important; }
+  :root, zen-workspace, zen-workspace-collapsible-pins {
+    --toolbox-textcolor: rgba(255, 255, 255, 0.92) !important;
+    --toolbox-textcolor-inactive: rgba(255, 255, 255, 0.92) !important;
+  }
+}
+:root { --zen-sidebar-themed-icon-fill: var(--toolbox-textcolor) !important; }
+:root #zen-browser-background,
+:root #zen-toolbar-background {
+  --zen-main-browser-background: light-dark(rgba(194, 194, 196, 0.59), rgba(33, 34, 35, 0.76)) !important;
+  --zen-main-browser-background-toolbar: light-dark(rgba(194, 194, 196, 0.59), rgba(33, 34, 35, 0.76)) !important;
+  --zen-background-opacity: 1 !important;
+}
+@media (prefers-color-scheme: light) {
+  .toolbarbutton-1:not(#tabs-newtab-button),
+  .urlbar-page-action,
+  .identity-box-button { --toolbarbutton-icon-fill: #15141a !important; }
+  zen-workspace, .tabbrowser-tab[zen-essential="true"] {
+    --tab-background-color-selected: rgba(34, 34, 38, 0.14) !important;
+  }
+  .tabbrowser-tab[zen-essential="true"] {
+    --zen-essential-tab-selected-bg: rgba(34, 34, 38, 0.14) !important;
+    --zen-essential-tab-selected-bg-hover: rgba(34, 34, 38, 0.18) !important;
+  }
+}
+#tabbrowser-tabpanels > hbox,
+#browser:has(#urlbar[open][zen-floating-urlbar="true"]) #tabbrowser-tabpanels {
+  scale: 1 !important;
+  filter: none !important;
+}

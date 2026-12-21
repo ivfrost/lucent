@@ -1,0 +1,13 @@
+#!/bin/sh
+# Launch GNOME Settings with Lucent's split GTK CSS configuration.
+cfg="$HOME/.config/lucent-settings"
+mkdir -p "$cfg/gtk-4.0"
+for entry in "$HOME/.config"/*; do
+    base=${entry##*/}
+    case "$base" in lucent-settings|gtk-4.0) continue ;; esac
+    [ -e "$cfg/$base" ] || [ -L "$cfg/$base" ] || ln -s "$entry" "$cfg/$base"
+done
+if [ -f "$HOME/.config/gtk-4.0/settings.ini" ] && [ ! -e "$cfg/gtk-4.0/settings.ini" ] && [ ! -L "$cfg/gtk-4.0/settings.ini" ]; then
+    ln -s "$HOME/.config/gtk-4.0/settings.ini" "$cfg/gtk-4.0/settings.ini"
+fi
+exec env XDG_CONFIG_HOME="$cfg" /usr/bin/gnome-control-center "$@"

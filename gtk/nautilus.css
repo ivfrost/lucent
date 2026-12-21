@@ -1,0 +1,80 @@
+/* Managed by lucent: translucent Nautilus sidebar over Blur my Shell. */
+window.nautilus-window,
+window.nautilus-window.view {
+  background-color: rgba(0,0,0,0);
+}
+
+/* Nautilus's window carries the .view class, so its stock headerbar and file
+   body share --view-bg-color. Paint that on the opaque content pane and leave
+   the headerbar, toolbar, pathbar, and views to stock libadwaita/Nautilus CSS. */
+window.nautilus-window .content-pane {
+  background-color: var(--view-bg-color, var(--window-bg-color));
+}
+
+/* Sidebar glass calibrated to match the GNOME top bar over the same dynamic
+   Blur my Shell backdrop when Nautilus is maximized or fullscreen. The values
+   match Zen's neutral Personal sidebar glass. */
+window.nautilus-window .sidebar-pane,
+window.nautilus-window .sidebar-pane:backdrop {
+  background-color: rgba(33, 34, 35, 0.76);
+  --border-color: color-mix(in srgb, var(--sidebar-fg-color, currentColor) 10%, transparent);
+}
+window.nautilus-window .sidebar-pane toolbarview > .top-bar,
+window.nautilus-window .sidebar-pane toolbarview > .top-bar.raised,
+window.nautilus-window .sidebar-pane toolbarview > .top-bar.raised:backdrop,
+window.nautilus-window .sidebar-pane toolbarview > .bottom-bar,
+window.nautilus-window .sidebar-pane toolbarview > .bottom-bar.raised,
+window.nautilus-window .sidebar-pane toolbarview > .bottom-bar.raised:backdrop,
+window.nautilus-window .sidebar-pane headerbar,
+window.nautilus-window .sidebar-pane headerbar:backdrop,
+window.nautilus-window .sidebar-pane toolbarview > .top-bar headerbar {
+  background-color: transparent;
+  background-image: none;
+  box-shadow: none;
+}
+window.nautilus-window .sidebar-pane .navigation-sidebar,
+window.nautilus-window .sidebar-pane placessidebar,
+window.nautilus-window .sidebar-pane scrolledwindow,
+window.nautilus-window .sidebar-pane viewport,
+window.nautilus-window .sidebar-pane list,
+window.nautilus-window .sidebar-pane listview {
+  background-color: rgba(0,0,0,0);
+}
+
+/* Real GTK4/libadwaita separator nodes in sidebar lists */
+window.nautilus-window .sidebar-pane separator,
+window.nautilus-window .navigation-sidebar > separator,
+window.nautilus-window .sidebar-pane list.separators > row:not(.separator),
+window.nautilus-window placessidebar > separator,
+window.nautilus-window placessidebar list > separator {
+  background-color: color-mix(in srgb, var(--sidebar-fg-color, currentColor) 10%, transparent);
+  background-image: none;
+  border-color: color-mix(in srgb, var(--sidebar-fg-color, currentColor) 10%, transparent);
+}
+
+@media (prefers-color-scheme: light) {
+  window.nautilus-window .sidebar-pane,
+  window.nautilus-window .sidebar-pane:backdrop {
+    background-color: rgba(194, 194, 196, 0.59);
+  }
+  window.nautilus-window .sidebar-pane {
+    --border-color: color-mix(in srgb, var(--sidebar-fg-color, currentColor) 14%, transparent);
+  }
+  window.nautilus-window .sidebar-pane separator,
+  window.nautilus-window .navigation-sidebar > separator,
+  window.nautilus-window .sidebar-pane list.separators > row:not(.separator),
+  window.nautilus-window placessidebar > separator,
+  window.nautilus-window placessidebar list > separator {
+    background-color: color-mix(in srgb, var(--sidebar-fg-color, currentColor) 14%, transparent);
+    border-color: color-mix(in srgb, var(--sidebar-fg-color, currentColor) 14%, transparent);
+  }
+}
+
+/* Paint Nautilus sidebar glyphs in the GNOME primary/accent color */
+window.nautilus-window .sidebar-pane .navigation-sidebar row image,
+window.nautilus-window .sidebar-pane placessidebar row image,
+window.nautilus-window .navigation-sidebar row image,
+window.nautilus-window placessidebar row image,
+window.nautilus-window placessidebar row image.sidebar-icon {
+  color: var(--accent-bg-color, #3584e4) !important;
+}
