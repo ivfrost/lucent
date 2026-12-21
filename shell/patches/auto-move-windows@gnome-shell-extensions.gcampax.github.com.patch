@@ -1,0 +1,61 @@
+--- a/extension.js
++++ b/extension.js
+@@ -21,9 +21,24 @@
+ 
+         this._settings.connectObject('changed',
+             this._updateAppConfigs.bind(this), this);
++        global.display.connectObject('window-demands-attention',
++            (_display, window) => this._onWindowDemandsAttention(window), this);
+         this._updateAppConfigs();
+     }
+ 
++    _onWindowDemandsAttention(window) {
++        // Chromium/Electron requests activation at startup without a valid
++        // user serial; after the window is moved off the active workspace
++        // Mutter can't honour it and marks the window as demanding attention,
++        // which makes it show up in Alt-Tab on other workspaces.
++        for (const app of this._appData.keys()) {
++            if (app.get_windows().includes(window)) {
++                window.unset_demands_attention();
++                break;
++            }
++        }
++    }
++
+     _updateAppConfigs() {
+         this._appConfigs.clear();
+ 
+@@ -50,7 +65,12 @@
+         addedApps.forEach(app => {
+             app.connectObject('windows-changed',
+                 this._appWindowsChanged.bind(this), this);
+-            this._appData.set(app, {windows: app.get_windows()});
++            const windows = app.get_windows();
++            this._appData.set(app, {windows});
++            // Also place windows that already existed when this extension
++            // was enabled (autostart apps can race Shell startup).
++            const workspaceNum = this._appConfigs.get(app.id);
++            windows.forEach(w => this._moveWindow(w, workspaceNum));
+         });
+     }
+ 
+@@ -61,6 +81,8 @@
+         this._settings.disconnectObject(this);
+         this._settings = null;
+ 
++        global.display.disconnectObject(this);
++
+         this._appConfigs.clear();
+         this._updateAppData();
+     }
+@@ -69,6 +91,10 @@
+         if (window.skip_taskbar || window.is_on_all_workspaces())
+             return;
+ 
++        const workspace = window.get_workspace();
++        if (workspace && workspace.index() === workspaceNum)
++            return;
++
+         // ensure we have the required number of workspaces
+         const workspaceManager = global.workspace_manager;
+         for (let i = workspaceManager.n_workspaces; i <= workspaceNum; i++) {

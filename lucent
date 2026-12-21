@@ -39,9 +39,10 @@ Usage:
 
 What the install command does:
   * installs the Lucent GNOME Shell extension (glass headerbars, sidebars, native dock blur)
-  * patches Blur my Shell 80 for dynamic app blur and safe Alt+Tab previews
-  * loads Lucent's Blur my Shell settings and shell stylesheets
-  * adds libadwaita glass CSS for GNOME Settings, Nautilus, and Flatpak apps
+  * backs up and patches installed GNOME Shell extensions from shell/patches
+  * loads Lucent's Blur my Shell settings and Shell stylesheets
+  * styles Tiling Shell and seeds its layouts when none are configured
+  * adds libadwaita glass CSS for GNOME Settings, Nautilus, and Flatpak apps with sidebars
   * installs the bundled Colloid Mix icon overlay if Colloid-Dark/Colloid-Light exist
   * styles Ghostty and Zen Browser if they are installed
   * links the `lucent` command into ~/.local/bin (or --bin-dir) so you can run it from anywhere
@@ -218,6 +219,101 @@ for target_name, asset_name in variants:
 PY
 }
 
+backup_extension() {
+    local uuid="$1"
+    local src="$XDG_DATA_HOME/gnome-shell/extensions/$uuid"
+    local legacy="$BACKUP_DIR/$uuid"
+    local dst="$BACKUP_DIR/extensions/$uuid"
+    [[ -d "$src" ]] || return 0
+    if [[ -d "$legacy" || -d "$dst" ]]; then
+        return 0
+    fi
+    mkdir -p "$BACKUP_DIR/extensions"
+    cp -a "$src" "$dst"
+}
+
+apply_extension_patches() {
+    local patches_dir="$ROOT/shell/patches"
+    local patch_file uuid extdir
+    for patch_file in "$patches_dir"/*.patch; do
+        [[ -f "$patch_file" ]] || continue
+        uuid="$(basename "$patch_file" .patch)"
+        extdir="$XDG_DATA_HOME/gnome-shell/extensions/$uuid"
+        [[ -d "$extdir" ]] || continue
+        if [[ "$uuid" == "blur-my-shell@aunetx" ]] &&
+           grep -q 'lucent-fullscreen' "$extdir/components/panel/index.js" 2>/dev/null; then
+            say "Blur my Shell patch already applied"
+            continue
+        fi
+        if [[ "$uuid" == "blur-my-shell@aunetx" ]] &&
+           grep -q 'gnome-style-fullscreen' "$extdir/components/panel/index.js" 2>/dev/null; then
+            backup_extension "$uuid"
+            sed -i 's/gnome-style-fullscreen/lucent-fullscreen/g' "$extdir/components/panel/index.js"
+            say "updated Blur my Shell patch class names"
+            continue
+        fi
+        if command -v git >/dev/null 2>&1 &&
+           (cd "$extdir" && git apply --reverse --check -p1 < "$patch_file" >/dev/null 2>&1); then
+            say "$uuid patch already applied"
+            continue
+        fi
+        if patch --batch -R -p1 --dry-run -s -d "$extdir" < "$patch_file" >/dev/null 2>&1; then
+            say "$uuid patch already applied"
+            continue
+        fi
+        if patch --batch -N -p1 --dry-run -s -d "$extdir" < "$patch_file" >/dev/null 2>&1; then
+            backup_extension "$uuid"
+            if patch --batch -N -p1 -s -d "$extdir" < "$patch_file"; then
+                say "patched $uuid"
+            else
+                warn "$uuid patch failed; extension left unpatched"
+            fi
+        elif [[ "$uuid" == "blur-my-shell@aunetx" ]]; then
+            warn "Blur my Shell patch did not apply; expected version 80. Theme installed without the patch."
+        else
+            warn "$uuid patch did not apply; skipped"
+        fi
+    done
+}
+
+install_tilingshell() {
+    local extdir="$XDG_DATA_HOME/gnome-shell/extensions/tilingshell@ferrarodomenico.com"
+    [[ -d "$extdir" ]] || return 0
+    backup_extension "tilingshell@ferrarodomenico.com"
+    if [[ -f "$extdir/stylesheet.css" ]]; then
+        python3 - "$ROOT/shell/tilingshell.css" "$extdir/stylesheet.css" <<'PY'
+import re, sys
+from pathlib import Path
+asset, target = Path(sys.argv[1]), Path(sys.argv[2])
+start, end = "/* lucent:tilingshell:start */", "/* lucent:tilingshell:end */"
+raw = target.read_text()
+raw = re.sub(r"\n?%s.*?%s\n?" % (re.escape(start), re.escape(end)), "", raw, flags=re.S).rstrip() + "\n"
+raw += "\n%s\n%s\n%s\n" % (start, asset.read_text().rstrip(), end)
+target.write_text(raw)
+PY
+    fi
+    mkdir -p "$BACKUP_DIR"
+    if [[ ! -f "$BACKUP_DIR/tilingshell.dconf" ]]; then
+        dconf dump /org/gnome/shell/extensions/tilingshell/ > "$BACKUP_DIR/tilingshell.dconf" 2>/dev/null || true
+    fi
+    local layouts=""
+    if command -v dconf >/dev/null 2>&1; then
+        layouts="$(dconf read /org/gnome/shell/extensions/tilingshell/layouts-json 2>/dev/null || true)"
+    fi
+    if [[ -z "$layouts" && -f "$ROOT/shell/tilingshell.dconf" ]]; then
+        dconf load /org/gnome/shell/extensions/tilingshell/ < "$ROOT/shell/tilingshell.dconf" || true
+    fi
+    dconf write /org/gnome/shell/extensions/tilingshell/enable-blur-snap-assistant false 2>/dev/null || true
+    dconf write /org/gnome/shell/extensions/tilingshell/snap-assistant-threshold 42 2>/dev/null || true
+    if command -v gnome-extensions >/dev/null 2>&1 &&
+       gnome-extensions info tilingshell@ferrarodomenico.com >/dev/null 2>&1; then
+        gnome-extensions disable tilingshell@ferrarodomenico.com >/dev/null 2>&1 || true
+        sleep 0.2
+        gnome-extensions enable tilingshell@ferrarodomenico.com >/dev/null 2>&1 || true
+    fi
+    say "configured Tiling Shell"
+}
+
 install_extension() {
     mkdir -p "$EXT_DIR"
     cp "$ROOT"/extension/{metadata.json,extension.js,stylesheet.css,stylesheet-dark.css,stylesheet-light.css} "$EXT_DIR/"
@@ -226,24 +322,15 @@ install_extension() {
 
     if [[ -d "$BMS_DIR" ]]; then
         mkdir -p "$BACKUP_DIR"
-        if [[ ! -d "$BACKUP_DIR/blur-my-shell@aunetx" ]]; then
-            cp -a "$BMS_DIR" "$BACKUP_DIR/blur-my-shell@aunetx"
-        fi
-        local patch_file="$ROOT/shell/blur-my-shell.patch"
-        if grep -q 'lucent-fullscreen' "$BMS_DIR/components/panel/index.js" 2>/dev/null; then
-            say "Blur my Shell patch already applied"
-        elif patch --batch -N -p1 --dry-run -s -d "$BMS_DIR" < "$patch_file" >/dev/null 2>&1; then
-            patch --batch -N -p1 -s -d "$BMS_DIR" < "$patch_file"
-            say "patched Blur my Shell"
-        else
-            warn "Blur my Shell patch did not apply; expected version 80. Theme installed without the patch."
-        fi
+        backup_extension "blur-my-shell@aunetx"
         if [[ ! -f "$BACKUP_DIR/blur-my-shell.dconf" ]]; then
             dconf dump /org/gnome/shell/extensions/blur-my-shell/ > "$BACKUP_DIR/blur-my-shell.dconf" 2>/dev/null || true
         fi
         dconf load /org/gnome/shell/extensions/blur-my-shell/ < "$ROOT/shell/blur.dconf"
         write_shell_css on
     fi
+    install_tilingshell
+    apply_extension_patches
 
     # Add the extension UUID to enabled-extensions for the next GNOME session.
     python3 - "$EXT_DIR" <<'PY'
@@ -494,6 +581,9 @@ for path in (home / ".var/app").glob("*/config/gtk-4.0/gtk.css"):
 bms = xdg_data / "gnome-shell/extensions/blur-my-shell@aunetx"
 for name in ("stylesheet.css", "stylesheet-dark.css", "stylesheet-light.css"):
     remove_block(bms / name, "/* lucent:shell:start */", "/* lucent:shell:end */")
+# Tiling Shell stylesheet
+remove_block(xdg_data / "gnome-shell/extensions/tilingshell@ferrarodomenico.com/stylesheet.css",
+             "/* lucent:tilingshell:start */", "/* lucent:tilingshell:end */")
 # Ghostty
 gconf = xdg_config / "ghostty/config"
 remove_block(gconf, "# lucent:ghostty:start", "# lucent:ghostty:end")
@@ -539,6 +629,11 @@ PY
         dconf_backup="$(mktemp)"
         cp "$BACKUP_DIR/blur-my-shell.dconf" "$dconf_backup"
     fi
+    local tilingshell_dconf_backup=""
+    if [[ -f "$BACKUP_DIR/tilingshell.dconf" ]]; then
+        tilingshell_dconf_backup="$(mktemp)"
+        cp "$BACKUP_DIR/tilingshell.dconf" "$tilingshell_dconf_backup"
+    fi
     cleanup_managed
     python3 - "$EXT_DIR" "$STATE_DIR" "$BMS_DIR" "$BACKUP_DIR" "$XDG_DATA_HOME" <<'PY'
 import shutil, sys
@@ -562,9 +657,16 @@ if manifest.exists():
         if line.strip():
             Path(line).unlink(missing_ok=True)
 if ext.exists(): shutil.rmtree(ext)
-src = backup / "blur-my-shell@aunetx"
-if src.is_dir() and bms.is_dir():
-    shutil.copytree(src, bms, dirs_exist_ok=True)
+ext_root = xdg_data / "gnome-shell/extensions"
+legacy = backup / "blur-my-shell@aunetx"
+if legacy.is_dir() and bms.is_dir():
+    shutil.copytree(legacy, bms, dirs_exist_ok=True)
+backups = backup / "extensions"
+if backups.is_dir():
+    for src in backups.iterdir():
+        if not src.is_dir() or not (ext_root / src.name).is_dir():
+            continue
+        shutil.copytree(src, ext_root / src.name, dirs_exist_ok=True)
 if state.exists(): shutil.rmtree(state)
 PY
     for theme in Colloid-Dark Colloid-Light; do
@@ -575,6 +677,14 @@ PY
     if [[ -n "$dconf_backup" ]]; then
         dconf load /org/gnome/shell/extensions/blur-my-shell/ < "$dconf_backup" 2>/dev/null || true
         python3 - "$dconf_backup" <<'PY'
+import sys
+from pathlib import Path
+Path(sys.argv[1]).unlink(missing_ok=True)
+PY
+    fi
+    if [[ -n "$tilingshell_dconf_backup" ]]; then
+        dconf load /org/gnome/shell/extensions/tilingshell/ < "$tilingshell_dconf_backup" 2>/dev/null || true
+        python3 - "$tilingshell_dconf_backup" <<'PY'
 import sys
 from pathlib import Path
 Path(sys.argv[1]).unlink(missing_ok=True)
@@ -602,6 +712,12 @@ show_status() {
     [[ -f "$STATE_DIR/mode" ]] && say "  mode: $(cat "$STATE_DIR/mode")" || say "  mode: not set"
     [[ -f "$XDG_CONFIG_HOME/lucent-settings/gtk-4.0/gtk.css" ]] && say "  Settings CSS: installed" || say "  Settings CSS: missing"
     [[ -f "$XDG_CONFIG_HOME/ghostty/lucent.css" ]] && say "  Ghostty styling: installed" || say "  Ghostty styling: not installed"
+    local tiling="$XDG_DATA_HOME/gnome-shell/extensions/tilingshell@ferrarodomenico.com/stylesheet.css"
+    if [[ -f "$tiling" ]] && grep -q 'lucent:tilingshell:start' "$tiling" 2>/dev/null; then
+        say "  Tiling Shell styling: installed"
+    else
+        say "  Tiling Shell styling: not installed"
+    fi
     [[ -d "$BACKUP_DIR" ]] && say "  backups: $BACKUP_DIR"
 }
 

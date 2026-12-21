@@ -1,0 +1,27 @@
+--- a/extension.js
++++ b/extension.js
+@@ -132,6 +132,7 @@
+         const available = this.service.devices.filter(device => {
+             return (device.connected && device.paired);
+         });
++        const paired = this.service.devices.filter(device => device.paired);
+         const panelMode = this.settings.get_boolean('show-indicators');
+ 
+         // Hide status indicator if in Panel mode or no devices are available
+@@ -140,13 +141,14 @@
+         // Show device indicators in Panel mode if available
+         for (const device of this.service.devices) {
+             const isAvailable = available.includes(device);
++            const isPaired = paired.includes(device);
+             const indicator = Main.panel.statusArea[device.g_object_path];
+ 
+             indicator.visible = panelMode && isAvailable;
+ 
+             const menu = this._menus[device.g_object_path];
+-            menu.actor.visible = !panelMode && isAvailable;
+-            menu._title.actor.visible = !panelMode && isAvailable;
++            menu.actor.visible = !panelMode && isPaired;
++            menu._title.actor.visible = !panelMode && isPaired;
+         }
+ 
+         // Set subtitle on Quick Settings tile

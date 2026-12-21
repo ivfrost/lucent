@@ -1,0 +1,24 @@
+--- /tmp/no-overview-orig.js
++++ extension.js
+@@ -9,10 +9,21 @@
+ 
+ export default class NoOverviewExtension {
+     enable() {
++        this._show = Main.overview.show;
++        this._toggle = Main.overview.toggle;
++        this._showApps = Main.overview.showApps;
++        Main.overview.show = () => {};
++        Main.overview.toggle = () => {};
++        Main.overview.showApps = () => {};
++        if (Main.overview.visible)
++            Main.overview.hide();
+         Main.layoutManager.connectObject('startup-complete', () => Main.overview.hide(), this);
+     }
+ 
+     disable() {
+         Main.layoutManager.disconnectObject(this);
++        Main.overview.show = this._show;
++        Main.overview.toggle = this._toggle;
++        Main.overview.showApps = this._showApps;
+     }
+ }

@@ -1,0 +1,19 @@
+--- a/components/snapassist/snapAssist.js
++++ b/components/snapassist/snapAssist.js
+@@ -15,6 +15,7 @@
+ const GAPS = 4;
+ const SNAP_ASSIST_LAYOUT_WIDTH = 120;
+ const SNAP_ASSIST_LAYOUT_HEIGHT = 68;
++const SNAP_ASSIST_TOP_OFFSET = 8;
+ const _SnapAssistContent = class _SnapAssistContent extends St.BoxLayout {
+   _container;
+   _showing;
+@@ -140,7 +141,7 @@
+ 
+   get _desiredY() {
+     return this._isEnlarged ? Math.max(
+-      0,
++      SNAP_ASSIST_TOP_OFFSET * getScalingFactorOf(this)[1],
+       this._snapAssistantThreshold - this.height / 2 + this._padding
+     ) : -this.height + this._padding;
+   }

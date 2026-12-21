@@ -1,0 +1,236 @@
+--- a/appIndicator.js
++++ b/appIndicator.js
+@@ -44,6 +44,13 @@
+ const MAX_UPDATE_FREQUENCY = 30; // In ms
+ const FALLBACK_ICON_NAME = 'image-loading-symbolic';
+ const PIXMAPS_FORMAT = imports.gi.Cogl.PixelFormat.ARGB_8888;
++const InterfaceSettings = new Gio.Settings({schema_id: 'org.gnome.desktop.interface'});
++const TEMPLATE_EFFECT_NAME = 'gnome-style-template';
++const MULLVAD_STOCK_FLAG = GLib.build_filenamev([
++    GLib.get_user_config_dir(), 'gnome-style', 'mullvad-stock']);
++const MULLVAD_TRAY_ASSET_DIR = GLib.build_filenamev([
++    GLib.get_user_config_dir(), 'dotfiles', 'gnome', '.local', 'share',
++    'dotfiles', 'gnome-style', 'mullvad-tray']);
+ 
+ export const SNICategory = Object.freeze({
+     APPLICATION: 'ApplicationStatus',
+@@ -1044,6 +1051,9 @@
+ 
+         this._updateWhenFullyReady();
+ 
++        Util.connectSmart(InterfaceSettings, 'changed::color-scheme', this,
++            () => this._updateTemplateEffect());
++
+         this.connect('destroy', () => {
+             this._iconCache.destroy();
+             this._cancellable.cancel();
+@@ -1098,6 +1108,175 @@
+         }
+     }
+ 
++    _iconFilePath() {
++        let icon = this.gicon;
++        while (icon instanceof Gio.EmblemedIcon)
++            icon = icon.get_icon();
++        return icon instanceof Gio.FileIcon ? icon.get_file().get_path() : null;
++    }
++
++    _isMonochromeTemplateFile(path) {
++        try {
++            const pixbuf = GdkPixbuf.Pixbuf.new_from_file_at_scale(path, -1, 32, true);
++            const width = pixbuf.get_width();
++            const height = pixbuf.get_height();
++            const channels = pixbuf.get_n_channels();
++            const rowstride = pixbuf.get_rowstride();
++            const pixels = pixbuf.get_pixels();
++            let opaque = 0;
++            for (let y = 0; y < height; y++) {
++                for (let x = 0; x < width; x++) {
++                    const i = y * rowstride + x * channels;
++                    const alpha = channels === 4 ? pixels[i + 3] : 255;
++                    if (alpha < 128)
++                        continue;
++                    const r = pixels[i];
++                    const g = pixels[i + 1];
++                    const b = pixels[i + 2];
++                    const max = Math.max(r, g, b);
++                    const min = Math.min(r, g, b);
++                    if (max - min > 24)
++                        return false;
++                    if (min >= 170 || max <= 85)
++                        opaque++;
++                    else
++                        return false;
++                }
++            }
++            return opaque > 0;
++        } catch (e) {
++            return false;
++        }
++    }
++
++    _updateTemplateEffect() {
++        const path = this._iconFilePath();
++        const monochrome = path ? this._isMonochromeTemplateFile(path) : false;
++        let effect = this.get_effect(TEMPLATE_EFFECT_NAME);
++
++        if (!monochrome) {
++            if (effect)
++                this.remove_effect(effect);
++            return;
++        }
++
++        const tint = InterfaceSettings.get_string('color-scheme') === 'prefer-dark'
++            ? '#ffffff' : '#222226';
++        const [ok, color] = imports.gi.Cogl.Color.from_string(tint);
++        if (!ok)
++            return;
++
++        if (!effect) {
++            effect = new Clutter.ColorizeEffect();
++            this.add_effect_with_name(TEMPLATE_EFFECT_NAME, effect);
++        }
++        effect.set_tint(color);
++    }
++
++    _classifyMullvadTrayIcon(path) {
++        try {
++            const pixbuf = GdkPixbuf.Pixbuf.new_from_file(path);
++            const width = pixbuf.get_width();
++            const height = pixbuf.get_height();
++            const channels = pixbuf.get_n_channels();
++            if (channels !== 4)
++                return null;
++            const rowstride = pixbuf.get_rowstride();
++            const pixels = pixbuf.get_pixels();
++            const scale = width / 48;
++            const alphaAt = (x, y) =>
++                pixels[y * rowstride + x * channels + 3];
++
++            let notification = false;
++            for (let y = Math.floor(height / 2); y < height && !notification; y++) {
++                for (let x = Math.floor(width / 2); x < width; x++) {
++                    const i = y * rowstride + x * channels;
++                    if (pixels[i + 3] >= 128 && pixels[i] > 200 &&
++                        pixels[i + 1] > 170 && pixels[i + 2] < 110) {
++                        notification = true;
++                        break;
++                    }
++                }
++            }
++
++            // Frames 1-4 have the body shifted left; frames 5-10 keep it
++            // centered while the shackle slides into place.
++            const bodyY = Math.round(24 * scale);
++            let bodyLeft = -1;
++            for (let x = 0; x < width; x++) {
++                if (alphaAt(x, bodyY) >= 128) {
++                    bodyLeft = x;
++                    break;
++                }
++            }
++            if (bodyLeft < 0)
++                return null;
++
++            let frame;
++            if (bodyLeft < 8.5 * scale) {
++                frame = Math.round((bodyLeft / scale - 4) / 1.25) + 1;
++                if (frame < 1 || frame > 4)
++                    return null;
++            } else {
++                let topLeft = width;
++                const shackleRows = Math.round(21 * scale);
++                for (let y = 0; y < shackleRows; y++) {
++                    for (let x = 0; x < topLeft; x++) {
++                        if (alphaAt(x, y) >= 128) {
++                            topLeft = x;
++                            break;
++                        }
++                    }
++                }
++                const left = topLeft / scale;
++                if (left > 22.5)
++                    frame = 5;
++                else if (left > 20)
++                    frame = 6;
++                else if (left > 17.5)
++                    frame = 7;
++                else if (left > 15)
++                    frame = 8;
++                else {
++                    // Frame 10 has the keyhole dot: red in colored frames,
++                    // transparent in monochrome frames.
++                    const i = Math.round(33 * scale) * rowstride +
++                        Math.round(24 * scale) * channels;
++                    const r = pixels[i], g = pixels[i + 1], b = pixels[i + 2];
++                    const a = pixels[i + 3];
++                    frame = a < 128 || (r > 150 && g < 90 && b < 90) ? 10 : 9;
++                }
++            }
++
++            return {frame, notification};
++        } catch (e) {
++            return null;
++        }
++    }
++
++    _yaruMullvadTrayIcon(name, themePath) {
++        if (!themePath ||
++            !/^Mullvad VPN/i.test(this._indicator?.id ?? '') ||
++            GLib.file_test(MULLVAD_STOCK_FLAG, GLib.FileTest.EXISTS))
++            return null;
++
++        const sourcePath = GLib.build_filenamev([themePath, `${name}.png`]);
++        if (!GLib.file_test(sourcePath, GLib.FileTest.EXISTS))
++            return null;
++
++        const info = this._classifyMullvadTrayIcon(sourcePath);
++        if (!info)
++            return null;
++
++        const suffix = info.notification ? '_notification' : '';
++        const iconPath = GLib.build_filenamev([MULLVAD_TRAY_ASSET_DIR,
++            `lock-${info.frame}${suffix}.png`]);
++        if (!GLib.file_test(iconPath, GLib.FileTest.EXISTS))
++            return null;
++
++        return {iconInfo: null, file: Gio.File.new_for_path(iconPath), name: null};
++    }
++
+     _updateIconClass() {
+         if (!this._indicator)
+             return;
+@@ -1323,6 +1502,23 @@
+             return emptyIconData;
+         }
+ 
++        // Optional Yaru lock icon swap for Mullvad's animated tray icon;
++        // stock Mullvad icon when the flag exists.
++        if (/^status_icon_\d+$/.test(name) &&
++            /^Mullvad VPN/i.test(this._indicator?.id ?? '') &&
++            !GLib.file_test(MULLVAD_STOCK_FLAG, GLib.FileTest.EXISTS)) {
++            const yaruIconData = this._yaruMullvadTrayIcon(name, themePath);
++            delete this._iconTheme;
++            if (yaruIconData)
++                return yaruIconData;
++            // Keep the previous icon if Mullvad's temp frame is not ready yet
++            // (transparent placeholder, or IconThemePath/IconName updating in
++            // two steps); otherwise fall back to the themed lock icon.
++            if (this.gicon)
++                return emptyIconData;
++            return {iconInfo: null, file: null, name: 'system-lock-screen-symbolic'};
++        }
++
+         // HACK: icon is a path name. This is not specified by the API,
+         // but at least indicator-sensors uses it.
+         if (name[0] === '/') {
+@@ -1466,7 +1662,8 @@
+                 this.gicon.clear_emblems();
+                 if (this._emblem)
+                     this.gicon.add_emblem(this._emblem);
+-            }
++                this._updateTemplateEffect();
++    }
+         }
+     }
+ 

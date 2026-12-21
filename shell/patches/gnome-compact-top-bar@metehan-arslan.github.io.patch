@@ -1,0 +1,113 @@
+--- a/stylesheet.css
++++ b/stylesheet.css
+@@ -1,88 +1,18 @@
+-#panel,
+-#panel:overview,
+-#panel.unlock-screen,
+-#panel.login-screen,
+-#panel.lock-screen
++#panel
+ {
+-    background-color: #000;
+-    font-weight: 500;
+-    height: 25px;
+-    color: #dadada;
+-    font-feature-settings: "tnum";
++    height: 24px;
+     font-size: 10pt;
+-    box-shadow: none;
+-    transition-duration: 250ms;
+ }
+ 
+ #panel .panel-button
+ {
+-    -natural-hpadding: 7px;
+-    -minimum-hpadding: 7px;
+-    font-weight: 500;
+-    transition-duration: 100ms;
++    -natural-hpadding: 8px;
++    -minimum-hpadding: 8px;
+ }
+ 
+-#panel.transparent-top-bar--solid
++/* Keep panel icons at the native 16px size (lock screen/default uses 16px;
++   10pt font turns 1.091em into 14.55px and makes them look blurry/small). */
++#panel .panel-button .system-status-icon
+ {
+-    transition-duration: 300ms;
+-}
+-
+-#panel.transparent-top-bar--transparent
+-{
+-    background-color: rgba(0, 0, 0, 0.25);
+-    transition-duration: 500ms;
+-}
+-
+-#panel.transparent-top-bar--transparent:overview
+-{
+-    background-color: transparent;
+-    transition-duration: 250ms;
+-}
+-
+-#panel.transparent-top-bar--transparent .panel-button
+-{
+-    color: #eee;
+-    text-shadow: none;
+-}
+-
+-#panel.transparent-top-bar--transparent .workspace-dot
+-{
+-    background-color: #eee;
+-    text-shadow: none;
+-}
+-
+-#panel.transparent-top-bar--transparent .system-status-icon,
+-#panel.transparent-top-bar--transparent .app-menu-icon > StIcon,
+-#panel.transparent-top-bar--transparent .popup-menu-arrow
+-{
+-    box-shadow: none;
+-}
+-
+-#panel.transparent-top-bar--fade-text .panel-button
+-{
+-    color: #bababa;
+-    transition: color 300ms ease;
+-}
+-
+-#panel.transparent-top-bar--fade-text .workspace-dot
+-{
+-    background-color: #bababa;
+-    transition: background-color 300ms ease;
+-}
+-
+-#panel.transparent-top-bar--fade-text:hover .panel-button
+-{
+-    color: #eee;
+-}
+-
+-#panel.transparent-top-bar--fade-text:hover .workspace-dot
+-{
+-    background-color: #eee;
+-}
+-
+-.osd-window
+-{
+-    color: rgba(255, 255, 255, 0.8);
+-    background-color: rgba(0, 0, 0, 0.5);
+-    box-shadow: none;
++    icon-size: 16px;
+ }
+--- a/extension.js
++++ b/extension.js
+@@ -69,7 +69,10 @@
+     }
+ 
+     _untrackWindow(container, metaWindowActor) {
+-        for (const id of this._windowSignalIds.get(metaWindowActor))
++        const ids = this._windowSignalIds.get(metaWindowActor);
++        if (!ids)
++            return;
++        for (const id of ids)
+             metaWindowActor.disconnect(id);
+         this._windowSignalIds.delete(metaWindowActor);
+         this._updateTransparent();

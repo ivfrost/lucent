@@ -151,9 +151,9 @@ index 2beae98..a9f0ad8 100644
 +        const fullscreen = Boolean(monitor && global.display.get_monitor_in_fullscreen(monitor.index));
 +        this.actors_list.forEach(actors => {
 +            if (fullscreen)
-+                actors.widgets.panel.add_style_class_name('lucent-fullscreen');
++                actors.widgets.panel.add_style_class_name('gnome-style-fullscreen');
 +            else
-+                actors.widgets.panel.remove_style_class_name('lucent-fullscreen');
++                actors.widgets.panel.remove_style_class_name('gnome-style-fullscreen');
 +        });
      }
  

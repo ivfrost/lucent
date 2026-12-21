@@ -10,6 +10,6 @@ its upstream authors and keeps its upstream license.
 - **Adwaita Icon Theme** by GNOME: drafting and power-profile motifs redrawn for the
   custom icons. <https://gitlab.gnome.org/GNOME/adwaita-icon-theme>
 - **Blur my Shell** by aunetx: backdrop blur extension. The patch in
-  `shell/blur-my-shell.patch` is distributed under GPL-3.0-or-later.
+  `shell/patches/blur-my-shell@aunetx.patch` is distributed under GPL-3.0-or-later.
   <https://github.com/aunetx/blur-my-shell>
 - **GNOME Shell and libadwaita**: Shell styling and GTK glass rules.

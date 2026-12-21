@@ -6,6 +6,12 @@ It uses dynamic backdrop blur and calibrated sidebar glass that matches the top 
 
 Lucent installs into the current user's home directory and does not need root access.
 
+## Screenshots
+
+![Lucent dark theme](docs/lucent-dark.png)
+
+![Lucent light theme](docs/lucent-light.png)
+
 ## Requirements
 
 - GNOME Shell 51 on Wayland
@@ -13,7 +19,7 @@ Lucent installs into the current user's home directory and does not need root ac
   `~/.local/share/gnome-shell/extensions/blur-my-shell@aunetx`
 - `python3`, `patch`, `dconf`, and `gsettings`
 - Optional: Colloid-Dark and Colloid-Light icon themes in `~/.local/share/icons`
-- Optional: Dash to Dock, Ghostty, Zen Browser, and Flatpak apps
+- Optional: Dash to Dock, Ghostty, Zen Browser, and Flatpak apps with libadwaita sidebars
 
 ## Suggested base
 
@@ -30,8 +36,6 @@ cd lucent
 ./lucent install
 ```
 
-Running `lucent` without arguments shows the help text.
-
 Log out and back in after the install. GNOME Shell loads the Lucent extension at login.
 Restart open Flatpak apps to load the new GTK CSS.
 
@@ -43,10 +47,12 @@ command link.
 The install command runs these steps:
 
 - installs the `lucent@ivfrost` GNOME Shell extension and enables it for the next session
-- backs up Blur my Shell, patches it for dynamic app blur and safe Alt+Tab previews, and
-  loads the Lucent Blur my Shell settings
+- backs up Blur my Shell and loads the Lucent Blur my Shell settings
 - appends the Lucent shell styling to the Blur my Shell stylesheets
-- writes GTK glass CSS for GNOME Settings, Nautilus, and installed libadwaita Flatpak apps
+- backs up installed extensions and applies the bundled patches with safe backup copies
+- styles Tiling Shell and seeds its layouts when none are configured
+- writes GTK glass CSS for GNOME Settings, Nautilus, and installed Flatpak apps that use
+  libadwaita sidebars
 - copies the bundled Colloid Mix icon overlay into Colloid-Dark and Colloid-Light when
   those themes are installed
 - adds Lucent styling to Ghostty and Zen Browser when they are installed
@@ -69,6 +75,7 @@ Each option has one clear purpose:
 
 - `~/.local/share/gnome-shell/extensions/lucent@ivfrost`
 - `~/.local/share/gnome-shell/extensions/blur-my-shell@aunetx`
+- patched extensions from `shell/patches/` when they are installed
 - `~/.config/gtk-4.0/gtk.css` (managed `lucent:nautilus` block)
 - `~/.config/lucent-settings/gtk-4.0/gtk.css`, `~/.local/bin/gnome-control-center`, and
   the `~/.local/bin/lucent` command link
@@ -77,8 +84,8 @@ Each option has one clear purpose:
 - Zen profile `chrome/userChrome.css` and `user.js` (managed `lucent:zen` blocks)
 - Colloid-Dark and Colloid-Light icon files from `icons/`
 
-Backups of Blur my Shell, the original Ghostty config, and the original Colloid icon files
-are in `~/.local/state/lucent/backup`.
+Backups of Blur my Shell, patched extensions, Tiling Shell dconf, the original Ghostty
+config, and the original Colloid icon files are in `~/.local/state/lucent/backup`.
 
 ### Uninstall
 
@@ -86,16 +93,16 @@ are in `~/.local/state/lucent/backup`.
 ./lucent --uninstall
 ```
 
-Uninstall removes the extension and all managed CSS and config blocks. It restores the
-Blur my Shell files, the Blur my Shell dconf settings, and the original Colloid icon files.
-It also removes icon files that the overlay added.
+Uninstall removes the extension and all managed CSS and config blocks. It restores backed
+up extensions, Blur my Shell and Tiling Shell dconf settings, and the original Colloid icon
+files. It also removes icon files that the overlay added.
 
 ## Layout
 
 ```text
 extension/   GNOME Shell extension, stylesheets, dock blur, Quick Settings ordering
 gtk/         libadwaita, GNOME Settings, and Nautilus CSS
-shell/       Blur my Shell 80 patch and Lucent Blur my Shell settings
+shell/       extension patches, Blur my Shell settings, and Tiling Shell files
 icons/       bundled Colloid Mix dark and light icon overlay
 apps/zen/    generic Zen Browser userChrome.css
 scripts/     GNOME Settings launcher wrapper

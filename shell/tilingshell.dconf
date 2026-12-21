@@ -1,0 +1,20 @@
+[/]
+cycle-layouts-backward=['<Shift>']
+edge-tiling-mode='default'
+edge-tiling-offset=uint32 1
+enable-autotiling=false
+enable-screen-edges-windows-suggestions=false
+enable-snap-assistant-windows-suggestions=false
+enable-tiling-system-windows-suggestions=false
+inner-gaps=uint32 0
+last-version-name-installed='18.0'
+layouts-json='[{"id":"Halves","tiles":[{"x":0,"y":0,"width":0.5,"height":1,"groups":[]},{"x":0.5,"y":0,"width":0.5,"height":1,"groups":[]}]},{"id":"Top/Bottom","tiles":[{"x":0,"y":0,"width":1,"height":0.5,"groups":[]},{"x":0,"y":0.5,"width":1,"height":0.5,"groups":[]}]},{"id":"Thirds","tiles":[{"x":0,"y":0,"width":0.3333333333333333,"height":1,"groups":[]},{"x":0.3333333333333333,"y":0,"width":0.3333333333333333,"height":1,"groups":[]},{"x":0.6666666666666666,"y":0,"width":0.33333333333333337,"height":1,"groups":[]}]},{"id":"Wide Left + Stacked","tiles":[{"x":0,"y":0,"width":0.6666666666666666,"height":1,"groups":[]},{"x":0.6666666666666666,"y":0,"width":0.33333333333333337,"height":0.5,"groups":[]},{"x":0.6666666666666666,"y":0.5,"width":0.33333333333333337,"height":0.5,"groups":[]}]},{"id":"Stacked + Wide Right","tiles":[{"x":0,"y":0,"width":0.3333333333333333,"height":0.5,"groups":[]},{"x":0,"y":0.5,"width":0.3333333333333333,"height":0.5,"groups":[]},{"x":0.3333333333333333,"y":0,"width":0.6666666666666667,"height":1,"groups":[]}]},{"id":"Quadrants","tiles":[{"x":0,"y":0,"width":0.5,"height":0.5,"groups":[]},{"x":0.5,"y":0,"width":0.5,"height":0.5,"groups":[]},{"x":0,"y":0.5,"width":0.5,"height":0.5,"groups":[]},{"x":0.5,"y":0.5,"width":0.5,"height":0.5,"groups":[]}]}]'
+outer-gaps=uint32 0
+overridden-settings="{\"org.gnome.mutter.keybindings\":{\"toggle-tiled-right\":\"['<Super>Right']\",\"toggle-tiled-left\":\"['<Super>Left']\"},\"org.gnome.desktop.wm.keybindings\":{\"maximize\":\"['<Alt>space']\",\"unmaximize\":\"['<Super>Down', '<Alt>F5']\"},\"org.gnome.mutter\":{\"edge-tiling\":\"true\"}}"
+override-alt-tab=false
+override-window-menu=true
+selected-layouts=[['Thirds'], ['Wide Left + Stacked'], ['Wide Left + Stacked'], ['Wide Left + Stacked'], ['Wide Left + Stacked'], ['Wide Left + Stacked']]
+show-indicator=false
+snap-assistant-threshold=20
+sync-layout-across-workspaces=false
+window-use-custom-border-color=false
