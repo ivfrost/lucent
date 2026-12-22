@@ -10,7 +10,7 @@ diff --git a/components/applications/index.js b/components/applications/index.js
                      this.update_size(meta_window);
              }
          );
-@@ -129,6 +129,75 @@
+@@ -129,6 +129,76 @@
          );
      }
  
@@ -56,6 +56,7 @@ diff --git a/components/applications/index.js b/components/applications/index.js
 +        let tint = global.lucent_tint_provider?.get_window_tint?.(
 +            meta_window, Boolean(meta_window._lucent_static_blur)
 +        ) ?? null;
++        const static_tint = tint;
 +        if (!tint) {
 +            const baseId = get_pipeline_id(this.settings.applications);
 +            const pipeline = global.blur_my_shell?._pipelines_manager?.pipelines?.[baseId];
@@ -66,9 +67,9 @@ diff --git a/components/applications/index.js b/components/applications/index.js
 +        meta_window._lucent_tint = tint;
 +        if (meta_window._lucent_static_blur) {
 +            // Maximized/fullscreen windows share the panel's static blur
-+            // pipeline; keep the shader tint clear so they match the top bar.
++            // pipeline and the same per-window tint as the top bar.
 +            if (typeof blur_actor.setTint === 'function')
-+                blur_actor.setTint(null);
++                blur_actor.setTint(static_tint);
 +        } else if (meta_window.bg_manager?._bms_pipeline?.set_tint_color) {
 +            meta_window.bg_manager._bms_pipeline.set_tint_color(tint);
 +        }
@@ -86,7 +87,7 @@ diff --git a/components/applications/index.js b/components/applications/index.js
      /// Iterate through all existing windows and add blur as needed.
      update_all_windows() {
          this.rules.update();
-@@ -201,7 +270,7 @@
+@@ -201,7 +271,7 @@
              () => this.update_size(meta_window)
          );
  
@@ -95,7 +96,7 @@ diff --git a/components/applications/index.js b/components/applications/index.js
              this.connect_blur_signal(
                  meta_window,
                  meta_window,
-@@ -249,13 +318,17 @@
+@@ -249,13 +319,17 @@
              meta_window,
              meta_window,
              ['notify::maximized-horizontally', 'notify::maximized-vertically'],
@@ -114,7 +115,7 @@ diff --git a/components/applications/index.js b/components/applications/index.js
                  this.update_corner_radius(meta_window);
                  this.reconcile_window_visibility(meta_window);
              }
-@@ -265,7 +338,7 @@
+@@ -265,7 +339,7 @@
              window_actor,
              'child-added',
              () => {
@@ -123,7 +124,7 @@ diff --git a/components/applications/index.js b/components/applications/index.js
                      && meta_window.get_client_type() === Meta.WindowClientType.X11)
                      window_actor.set_child_below_sibling(meta_window.blur_actor, null);
                  this.reconcile_window_visibility(meta_window);
-@@ -295,7 +368,7 @@
+@@ -295,7 +369,7 @@
      update_size(meta_window) {
          const blur_actor = meta_window.blur_actor;
  
@@ -132,13 +133,14 @@ diff --git a/components/applications/index.js b/components/applications/index.js
              const window_monitor_index = meta_window.get_monitor();
              const monitor = Main.layoutManager.monitors[window_monitor_index];
              if (!monitor)
-@@ -337,12 +410,13 @@
+@@ -337,12 +411,13 @@
              return;
  
          let blur_actor;
-+        const use_static = this.uses_static_blur(meta_window);
- 
+-
 -        if (this.settings.applications.STATIC_BLUR) {
++        const use_static = this.uses_static_blur(meta_window);
++
 +        if (use_static) {
              blur_actor = new StaticBlur({
                  name: BLUR_ACTOR_NAME,
@@ -148,7 +150,7 @@ diff --git a/components/applications/index.js b/components/applications/index.js
                  getRadius: () => this.settings.applications.CORNER_RADIUS,
                  getCorners: () => this.settings.applications.ROUNDED_CORNERS,
              });
-@@ -363,6 +437,8 @@
+@@ -363,6 +438,8 @@
          }
  
          meta_window.blur_actor = blur_actor;
@@ -157,7 +159,7 @@ diff --git a/components/applications/index.js b/components/applications/index.js
          this.connect_blur_signals(meta_window, window_actor);
  
          if (!this.settings.applications.BLUR_ON_OVERVIEW && Main.overview.visible)
-@@ -381,6 +457,7 @@
+@@ -381,6 +458,7 @@
          this.meta_windows.forEach(tracked_window =>
              this.reconcile_window_visibility(tracked_window)
          );
@@ -165,7 +167,7 @@ diff --git a/components/applications/index.js b/components/applications/index.js
      }
  
      /// Update the corner radius based on window state (0 for maximized/fullscreen)
-@@ -394,7 +471,7 @@
+@@ -394,7 +472,7 @@
  
          let use_0_radius = !this.settings.applications.CORNER_WHEN_MAXIMIZED && (is_maximized || is_fullscreen);
  
@@ -174,7 +176,7 @@ diff --git a/components/applications/index.js b/components/applications/index.js
              meta_window.blur_actor.updateCorners();
              meta_window.blur_actor.setStraightCorners(use_0_radius);
          } else {
-@@ -467,10 +544,11 @@
+@@ -467,10 +545,11 @@
              if (!meta_window.blur_actor)
                  return;
  
@@ -188,7 +190,7 @@ diff --git a/components/applications/index.js b/components/applications/index.js
              this.update_corner_radius(meta_window);
          });
          this.menus.update_pipeline();
-@@ -501,6 +579,8 @@
+@@ -501,6 +580,8 @@
          // the blur actor presence is how we know whether the window is blurred or not
          delete meta_window.blur_actor;
          delete meta_window.bg_manager;
@@ -243,24 +245,35 @@ diff --git a/components/dock/dock_surface.js b/components/dock/dock_surface.js
 diff --git a/components/panel/index.js b/components/panel/index.js
 --- a/components/panel/index.js
 +++ b/components/panel/index.js
-@@ -45,6 +45,7 @@
+@@ -45,6 +45,8 @@
          this.enabled = false;
          this._in_overview = false;
          this.hidetopbar_active = false;
 +        this.panel_ready_id = 0;
++        this._lucent_tint = null;
      }
  
      enable() {
-@@ -99,6 +100,24 @@
+@@ -98,6 +100,33 @@
+             if (this.settings.panel.PIPELINE_AUTO_MODE)
                  this.update_pipeline();
              this.update_visibility();
-         });
++        });
 +
 +        this.connections.connect(global.display, 'in-fullscreen-changed',
 +            () => this.update_fullscreen_class());
 +        this.connections.connect(global.display, 'notify::focus-window',
 +            () => this.update_fullscreen_class());
 +        this.update_fullscreen_class();
++    }
++
++    /// Apply the focused maximized window's tint to the static panel blur so
++    /// the top bar and the window's sidebar glass stay matched.
++    set_tint(tint) {
++        this._lucent_tint = tint ? [...tint] : null;
++        this.actors_list.forEach(actors => {
++            actors.static_blur?.setTint?.(this._lucent_tint);
++        });
 +    }
 +
 +    /// Keep the top bar opaque while a fullscreen window covers its monitor.
@@ -272,19 +285,20 @@ diff --git a/components/panel/index.js b/components/panel/index.js
 +                actors.widgets.panel.add_style_class_name('gnome-style-fullscreen');
 +            else
 +                actors.widgets.panel.remove_style_class_name('gnome-style-fullscreen');
-+        });
+         });
      }
  
-     reset() {
-@@ -172,6 +191,7 @@
+@@ -172,6 +201,9 @@
              should_override: true,
          };
          this.actors_list.push(actors);
++        if (this._lucent_tint && actors.static_blur)
++            actors.static_blur.setTint(this._lucent_tint);
 +        this.update_fullscreen_class();
  
          this.connect_actor_signals(actors,
              panel,
-@@ -542,10 +562,36 @@
+@@ -542,8 +574,34 @@
          else
              style = null;
  
@@ -296,8 +310,8 @@ diff --git a/components/panel/index.js b/components/panel/index.js
 +        }
          set_overview_transition(actors, Boolean(style) && overview_transition);
          set_panel_style_class(actors, style, this.settings);
-     }
- 
++    }
++
 +    queue_panel_ready_update() {
 +        if (this.panel_ready_id)
 +            return;
@@ -316,12 +330,10 @@ diff --git a/components/panel/index.js b/components/panel/index.js
 +                this.queue_panel_ready_update();
 +            return GLib.SOURCE_REMOVE;
 +        });
-+    }
-+
+     }
+ 
      panel_hide_blur_dynamically() {
-         if (blurs_on_proximity(this.settings))
-             this.hide();
-@@ -655,6 +701,10 @@
+@@ -655,6 +713,10 @@
  
          this.discovery.disable();
          this.clear_visibility_update();
@@ -369,7 +381,7 @@ diff --git a/pipelines/pipeline.js b/pipelines/pipeline.js
              if (effect.type === 'pixelize')
                  this.build_pixelize_effect(effect);
              else if (effect.type === 'refraction')
-@@ -202,7 +206,13 @@
+@@ -202,13 +206,46 @@
              else
                  this._warn(`could not add effect to actor, effect "${effect.type}" not found`);
          });
@@ -383,10 +395,11 @@ diff --git a/pipelines/pipeline.js b/pipelines/pipeline.js
  
          this.effects.forEach(effect => {
              this.actor.add_effect(effect);
-@@ -211,6 +221,33 @@
+             uniforms.mark_dirty(effect);
+         });
          this.link_blur();
-     }
- 
++    }
++
 +    apply_tint_color() {
 +        if (!this.tint_color)
 +            return;
@@ -412,11 +425,9 @@ diff --git a/pipelines/pipeline.js b/pipelines/pipeline.js
 +        } else if (this.tint_color) {
 +            this.update_effects_from_pipeline(this.pipelines_manager.get_pipeline(this.pipeline_id));
 +        }
-+    }
-+
+     }
+ 
      /// The blur reads the backdrop given as input directly when it is drawn first, and draws the
-     /// per-pixel effects that follow it in its own last pass.
-     link_blur() {
 diff --git a/render/backdrop/capture.js b/render/backdrop/capture.js
 --- a/render/backdrop/capture.js
 +++ b/render/backdrop/capture.js
@@ -465,18 +476,18 @@ diff --git a/render/dynamic_surface.js b/render/dynamic_surface.js
              }
          );
          this.pipelineId = this.pipeline.pipeline_id;
-@@ -149,6 +151,11 @@
-         return this.pipeline?.effects ?? [];
-     }
+@@ -147,6 +149,11 @@
  
+     get effects() {
+         return this.pipeline?.effects ?? [];
++    }
++
 +    set_tint_color(color) {
 +        this.tintColor = color ? [...color] : null;
 +        this.pipeline?.set_tint_color(this.tintColor);
-+    }
-+
+     }
+ 
      change_pipeline_to(pipelineId) {
-         this.disconnectPipelineChanged();
-         this.pipeline?.change_pipeline_to(pipelineId);
 diff --git a/render/static_blur/static_blur.js b/render/static_blur/static_blur.js
 --- a/render/static_blur/static_blur.js
 +++ b/render/static_blur/static_blur.js
@@ -507,20 +518,20 @@ diff --git a/render/static_blur/static_blur.js b/render/static_blur/static_blur.
          this.background = null;
          this.own = null;
          this.pipelineUpdatedId = 0;
-@@ -130,6 +137,13 @@
+@@ -128,6 +135,13 @@
+             );
+         }
          this.updateBackground(true);
-     }
- 
++    }
++
 +    /// Whether the static blur has a painted background to show.
 +    isReady() {
 +        if (this.background)
 +            return Boolean(this.background.capture?.valid && this.background.capture.target);
 +        return this.own !== null;
-+    }
-+
+     }
+ 
      /// The shared backgrounds are made anew for the new monitors. A monitor that is gone leaves
-     /// nothing to show until the surface is moved to another one.
-     updateMonitor() {
 @@ -248,6 +262,15 @@
          this.queue_redraw();
      }

@@ -54,6 +54,7 @@ export class WindowTintManager {
             if (actor.meta_window)
                 this._watchWindow(actor.meta_window);
         }
+        this._queueSample(global.display.focus_window);
         this._pollId = GLib.timeout_add_seconds(GLib.PRIORITY_DEFAULT, 2, () => {
             this._refreshZen(true);
             return GLib.SOURCE_CONTINUE;
@@ -62,6 +63,7 @@ export class WindowTintManager {
     }
 
     destroy() {
+        global.blur_my_shell?._panel_blur?.set_tint?.(null);
         if (this._sampleId) {
             GLib.source_remove(this._sampleId);
             this._sampleId = 0;
@@ -107,7 +109,10 @@ export class WindowTintManager {
 
     _connectDisplay() {
         this._displayIds = [
-            [global.display, global.display.connect('focus-window', (_d, w) => this._queueSample(w))],
+            [global.display, global.display.connect('focus-window', (_d, w) => {
+                this._queueSample(w);
+                this._updatePanelTint();
+            })],
             [global.display, global.display.connect('window-created', (_d, w) => {
                 this._watchWindow(w);
                 this._queueSample(w);
@@ -127,10 +132,16 @@ export class WindowTintManager {
             'notify::wm-class',
             'size-changed',
         ])
-            ids.push(window.connect(signal, () => this._queueSample(window)));
+            ids.push(window.connect(signal, () => {
+                this._queueSample(window);
+                if (window === global.display.focus_window)
+                    this._updatePanelTint();
+            }));
         ids.push(window.connect('unmanaging', () => {
             this._cache.delete(window);
             this._windowIds.delete(window);
+            if (window === global.display.focus_window)
+                this._updatePanelTint();
         }));
         this._windowIds.set(window, ids);
     }
@@ -170,10 +181,30 @@ export class WindowTintManager {
 
     refreshAll() {
         global.blur_my_shell?._applications_blur?.refresh_all_window_tints?.();
+        this._updatePanelTint();
     }
 
     _refreshWindow(window) {
         global.blur_my_shell?._applications_blur?.refresh_window_tint?.(window);
+    }
+
+    _isStaticWindow(window) {
+        if (!window)
+            return false;
+        try {
+            return (window.maximized_horizontally && window.maximized_vertically)
+                || window.fullscreen;
+        } catch (_e) {
+            return false;
+        }
+    }
+
+    _updatePanelTint() {
+        const focused = global.display.focus_window;
+        const tint = this._isStaticWindow(focused)
+            ? this.get_window_tint(focused)
+            : null;
+        global.blur_my_shell?._panel_blur?.set_tint?.(tint);
     }
 
     _onSchemeChanged() {
@@ -211,21 +242,29 @@ export class WindowTintManager {
 
     async _captureWindow() {
         const stream = Gio.MemoryOutputStream.new_resizable();
-        await new Promise((resolve, reject) => {
+        try {
+            await new Promise((resolve, reject) => {
+                try {
+                    const shooter = new Shell.Screenshot();
+                    shooter.screenshot_window(false, false, stream, (obj, res) => {
+                        try {
+                            obj.screenshot_window_finish(res);
+                            resolve();
+                        } catch (e) {
+                            reject(e);
+                        }
+                    });
+                } catch (e) {
+                    reject(e);
+                }
+            });
+        } finally {
             try {
-                const shooter = new Shell.Screenshot();
-                shooter.screenshot_window(false, false, stream, (obj, res) => {
-                    try {
-                        obj.screenshot_window_finish(res);
-                        resolve();
-                    } catch (e) {
-                        reject(e);
-                    }
-                });
-            } catch (e) {
-                reject(e);
+                stream.close(null);
+            } catch (_e) {
+                // stream already closed
             }
-        });
+        }
         return stream.steal_as_bytes();
     }
 
@@ -240,57 +279,70 @@ export class WindowTintManager {
             if (!GdkPixbuf)
                 return;
             const loader = GdkPixbuf.PixbufLoader.new();
-            loader.write_bytes(bytes);
-            loader.close();
-            const pixbuf = loader.get_pixbuf();
-            if (!pixbuf)
-                return;
-            const width = pixbuf.get_width();
-            const height = pixbuf.get_height();
-            const channels = pixbuf.get_n_channels();
-            const stride = pixbuf.get_rowstride();
-            const pixels = pixbuf.get_pixels();
-            const counts = new Map();
-            const addPixel = (x, y, weight) => {
-                if (x < 0 || y < 0 || x >= width || y >= height)
+            let closed = false;
+            try {
+                loader.write_bytes(bytes);
+                loader.close();
+                closed = true;
+                const pixbuf = loader.get_pixbuf();
+                if (!pixbuf)
                     return;
-                const i = y * stride + x * channels;
-                if (pixels[i + 3] !== undefined && pixels[i + 3] < 160)
+                const width = pixbuf.get_width();
+                const height = pixbuf.get_height();
+                const channels = pixbuf.get_n_channels();
+                const stride = pixbuf.get_rowstride();
+                const pixels = pixbuf.get_pixels();
+                const counts = new Map();
+                const addPixel = (x, y, weight) => {
+                    if (x < 0 || y < 0 || x >= width || y >= height)
+                        return;
+                    const i = y * stride + x * channels;
+                    if (pixels[i + 3] !== undefined && pixels[i + 3] < 160)
+                        return;
+                    const r = pixels[i], g = pixels[i + 1], b = pixels[i + 2];
+                    if (r === undefined)
+                        return;
+                    const key = ((r >> 4) << 8) | ((g >> 4) << 4) | (b >> 4);
+                    const entry = counts.get(key) ?? [0, 0, 0, 0];
+                    entry[0] += r * weight;
+                    entry[1] += g * weight;
+                    entry[2] += b * weight;
+                    entry[3] += weight;
+                    counts.set(key, entry);
+                };
+                // Sidebar/left-side surface, then the headerbar/frame strip.
+                const leftWidth = Math.min(width, Math.max(24, Math.min(240, Math.round(width * 0.18))));
+                const y0 = Math.round(height * 0.12);
+                const y1 = Math.round(height * 0.88);
+                for (let y = y0; y < y1; y += Math.max(1, Math.floor(height / 80)))
+                    for (let x = 2; x < leftWidth; x += Math.max(1, Math.floor(leftWidth / 32)))
+                        addPixel(x, y, 3);
+                const topHeight = Math.min(height, Math.max(24, Math.min(56, Math.round(height * 0.10))));
+                for (let y = 2; y < topHeight; y += 2)
+                    for (let x = 4; x < width - 4; x += Math.max(4, Math.floor(width / 64)))
+                        addPixel(x, y, 1);
+                let best = null;
+                for (const entry of counts.values()) {
+                    if (!best || entry[3] > best[3])
+                        best = entry;
+                }
+                if (!best || best[3] < 8)
                     return;
-                const r = pixels[i], g = pixels[i + 1], b = pixels[i + 2];
-                if (r === undefined)
-                    return;
-                const key = ((r >> 4) << 8) | ((g >> 4) << 4) | (b >> 4);
-                const entry = counts.get(key) ?? [0, 0, 0, 0];
-                entry[0] += r * weight;
-                entry[1] += g * weight;
-                entry[2] += b * weight;
-                entry[3] += weight;
-                counts.set(key, entry);
-            };
-            // Sidebar/left-side surface, then the headerbar/frame strip.
-            const leftWidth = Math.min(width, Math.max(24, Math.min(240, Math.round(width * 0.18))));
-            const y0 = Math.round(height * 0.12);
-            const y1 = Math.round(height * 0.88);
-            for (let y = y0; y < y1; y += Math.max(1, Math.floor(height / 80)))
-                for (let x = 2; x < leftWidth; x += Math.max(1, Math.floor(leftWidth / 32)))
-                    addPixel(x, y, 3);
-            const topHeight = Math.min(height, Math.max(24, Math.min(56, Math.round(height * 0.10))));
-            for (let y = 2; y < topHeight; y += 2)
-                for (let x = 4; x < width - 4; x += Math.max(4, Math.floor(width / 64)))
-                    addPixel(x, y, 1);
-            let best = null;
-            for (const entry of counts.values()) {
-                if (!best || entry[3] > best[3])
-                    best = entry;
+                const count = best[3];
+                const alpha = this._isDark() ? 0.45 : 0.40;
+                const tint = [best[0] / count / 255, best[1] / count / 255, best[2] / count / 255, alpha];
+                this._cache.set(window, tint);
+                this._refreshWindow(window);
+                this._updatePanelTint();
+            } finally {
+                if (!closed) {
+                    try {
+                        loader.close();
+                    } catch (_e) {
+                        // invalid image data
+                    }
+                }
             }
-            if (!best || best[3] < 8)
-                return;
-            const count = best[3];
-            const alpha = this._isDark() ? 0.45 : 0.40;
-            const tint = [best[0] / count / 255, best[1] / count / 255, best[2] / count / 255, alpha];
-            this._cache.set(window, tint);
-            this._refreshWindow(window);
         } catch (_e) {
             // Keep the neutral tint if the Shell capture API is unavailable.
         }
@@ -333,7 +385,7 @@ export class WindowTintManager {
         }
     }
 
-    _refreshZen(force) {
+    _refreshZen(_force) {
         let activeUuid = null;
         let activeProfile = null;
         for (const entry of this._zenProfiles) {
@@ -350,8 +402,16 @@ export class WindowTintManager {
             }
         }
         if (!activeUuid || !activeProfile) {
-            if (force && !this._zenColor)
-                this._zenColor = null;
+            if (this._zenUuid === null && this._zenKey === null && this._zenColor === null)
+                return;
+            this._zenUuid = null;
+            this._zenKey = null;
+            this._zenColor = null;
+            for (const window of this._windowIds.keys()) {
+                if (this._isZen(window))
+                    this._refreshWindow(window);
+            }
+            this._updatePanelTint();
             return;
         }
         let color = null;
@@ -373,11 +433,10 @@ export class WindowTintManager {
             color = null;
         }
         const key = `${activeUuid}:${this._isDark() ? 'dark' : 'light'}`;
-        const sameColor = Boolean(color && this._zenColor &&
-            color.every((v, i) => Math.abs(v - this._zenColor[i]) < 0.002));
-        if (!force && activeUuid === this._zenUuid && sameColor)
-            return;
-        if (key === this._zenKey && sameColor && color)
+        const sameColor = color
+            ? Boolean(this._zenColor && color.every((v, i) => Math.abs(v - this._zenColor[i]) < 0.002))
+            : this._zenColor === null;
+        if (activeUuid === this._zenUuid && key === this._zenKey && sameColor)
             return;
         this._zenUuid = activeUuid;
         this._zenKey = key;
@@ -386,5 +445,6 @@ export class WindowTintManager {
             if (this._isZen(window))
                 this._refreshWindow(window);
         }
+        this._updatePanelTint();
     }
 }
