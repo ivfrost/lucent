@@ -1,5 +1,6 @@
 import Gio from 'gi://Gio';
 import GLib from 'gi://GLib';
+import Meta from 'gi://Meta';
 import Shell from 'gi://Shell';
 import St from 'gi://St';
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
@@ -128,7 +129,10 @@ export class WindowTintManager {
                 this._watchWindow(w);
                 if (w === global.display.focus_window)
                     this._queueSample(w);
+                this._updatePanelTint();
             })],
+            [global.workspace_manager, global.workspace_manager.connect(
+                'active-workspace-changed', () => this._updatePanelTint())],
         ];
     }
 
@@ -140,19 +144,18 @@ export class WindowTintManager {
             'notify::maximized-horizontally',
             'notify::maximized-vertically',
             'notify::fullscreen',
+            'notify::minimized',
             'notify::wm-class',
         ])
             ids.push(window.connect(signal, () => {
                 this._queueSample(window);
-                if (window === global.display.focus_window)
-                    this._updatePanelTint();
+                this._updatePanelTint();
             }));
         ids.push(window.connect('unmanaging', () => {
             this._cache.delete(window);
             this._zenWindowCache.delete(window);
             this._windowIds.delete(window);
-            if (window === global.display.focus_window)
-                this._updatePanelTint();
+            this._updatePanelTint();
         }));
         this._windowIds.set(window, ids);
     }
@@ -238,13 +241,39 @@ export class WindowTintManager {
         }
     }
 
+    _panelReferenceWindow() {
+        const focused = global.display.focus_window;
+        if (this._isStaticWindow(focused))
+            return focused;
+        try {
+            const workspace = global.workspace_manager.get_active_workspace();
+            if (!workspace)
+                return null;
+            const windows = global.display.get_tab_list(Meta.TabList.NORMAL, workspace);
+            for (const window of windows) {
+                if (!this._isStaticWindow(window) || window.minimized)
+                    continue;
+                const windowWorkspace = window.get_workspace?.();
+                if (windowWorkspace && windowWorkspace !== workspace)
+                    continue;
+                if (window.showing_on_its_workspace &&
+                    !window.showing_on_its_workspace())
+                    continue;
+                return window;
+            }
+        } catch (_e) {
+            // Fall back to the neutral top bar.
+        }
+        return null;
+    }
+
     _updatePanelTint() {
         if (global.lucent_tint_provider && global.lucent_tint_provider !== this)
             return;
-        const focused = global.display.focus_window;
-        const maximized = this._isStaticWindow(focused);
-        const tint = maximized
-            ? this.get_window_tint(focused)
+        const panelWindow = this._panelReferenceWindow();
+        const maximized = Boolean(panelWindow);
+        const tint = panelWindow
+            ? this.get_window_tint(panelWindow)
             : null;
         global.blur_my_shell?._panel_blur?.set_tint?.(tint);
         try {
