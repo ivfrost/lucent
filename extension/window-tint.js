@@ -40,6 +40,7 @@ export class WindowTintManager {
         this._zenColor = null;
         this._zenProfiles = [];
         this._zenWindowCache = new Map();
+        this._adwaitaWindowCache = new Map();
         this._sampleQueue = new Set();
         this._sampleId = 0;
         this._Pixbuf = null;
@@ -109,6 +110,7 @@ export class WindowTintManager {
         }
         this._cache.clear();
         this._zenWindowCache.clear();
+        this._adwaitaWindowCache.clear();
     }
 
     _connectDisplay() {
@@ -141,12 +143,17 @@ export class WindowTintManager {
             'notify::wm-class',
         ])
             ids.push(window.connect(signal, () => {
+                if (signal === 'notify::wm-class') {
+                    this._cache.delete(window);
+                    this._adwaitaWindowCache.delete(window);
+                }
                 this._queueSample(window);
                 this._updatePanelTint();
             }));
         ids.push(window.connect('unmanaging', () => {
             this._cache.delete(window);
             this._zenWindowCache.delete(window);
+            this._adwaitaWindowCache.delete(window);
             this._windowIds.delete(window);
             this._updatePanelTint();
         }));
@@ -212,6 +219,29 @@ export class WindowTintManager {
         return isZen;
     }
 
+    _isAdwaita(window) {
+        if (!window)
+            return false;
+        if (this._adwaitaWindowCache.has(window))
+            return this._adwaitaWindowCache.get(window);
+        let isAdwaita = false;
+        try {
+            const pid = window.get_pid?.();
+            if (pid > 0) {
+                const [ok, contents] = GLib.file_get_contents(`/proc/${pid}/maps`);
+                if (ok) {
+                    const text = (this._decoder ?? new TextDecoder()).decode(contents);
+                    if (text.includes('libadwaita'))
+                        isAdwaita = true;
+                }
+            }
+        } catch (_e) {
+            // Leave unrecognised apps on the neutral top bar.
+        }
+        this._adwaitaWindowCache.set(window, isAdwaita);
+        return isAdwaita;
+    }
+
     get_window_tint(window) {
         if (!window)
             return this._defaultTint();
@@ -222,6 +252,8 @@ export class WindowTintManager {
                 return this._zenColor;
             return this._defaultTint();
         }
+        if (!this._isAdwaita(window))
+            return this._defaultTint();
         return this._cache.get(window) ?? this._defaultTint();
     }
 
@@ -288,8 +320,28 @@ export class WindowTintManager {
         this.refreshAll();
     }
 
+    _isExcludedWindow(window) {
+        try {
+            if (!window)
+                return true;
+            if (window.is_fullscreen?.() || window.fullscreen)
+                return true;
+            if (window.get_layer?.() === Meta.StackLayer.FULLSCREEN)
+                return true;
+            const wmClass = (window.get_wm_class?.() || '').toLowerCase();
+            if (wmClass.includes('anomaly') || wmClass.includes('wine'))
+                return true;
+        } catch (_e) {
+            // Assume excluded when window state cannot be checked.
+            return true;
+        }
+        return false;
+    }
+
     _queueSample(window) {
-        if (!window || this._isZen(window))
+        if (this._isExcludedWindow(window))
+            return;
+        if (this._isZen(window) || !this._isAdwaita(window))
             return;
         if (global.lucent_tint_provider && global.lucent_tint_provider !== this)
             return;
@@ -352,6 +404,8 @@ export class WindowTintManager {
 
     async _sampleWindow(window) {
         if (!window || window.get_compositor_private() === null)
+            return;
+        if (this._isExcludedWindow(window) || !this._isAdwaita(window))
             return;
         if (global.lucent_tint_provider && global.lucent_tint_provider !== this)
             return;

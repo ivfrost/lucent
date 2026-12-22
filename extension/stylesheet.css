@@ -654,3 +654,31 @@
 .bms-popup-background-dark .switcher-list .item-box StLabel {
     color: rgba(255, 255, 255, 0.94) !important;
 }
+
+/* Top bar popups and Quick Settings submenus: faint GNOME-style hairline edge. */
+.popup-menu-content,
+.bms-popup-background-dark .popup-menu-content,
+.bms-popup-surface-dark .popup-menu-content,
+.bms-popup-background-light .popup-menu-content,
+.bms-popup-surface-light .popup-menu-content,
+.candidate-popup-content,
+.bms-popup-background-dark .candidate-popup-content,
+.bms-popup-surface-dark .candidate-popup-content,
+.bms-popup-background-light .candidate-popup-content,
+.bms-popup-surface-light .candidate-popup-content,
+.datemenu-popover,
+.bms-popup-background-dark .datemenu-popover,
+.bms-popup-surface-dark .datemenu-popover,
+.bms-popup-background-light .datemenu-popover,
+.bms-popup-surface-light .datemenu-popover,
+.quick-toggle-menu,
+.bms-popup-background-dark .quick-toggle-menu,
+.bms-popup-surface-dark .quick-toggle-menu,
+.bms-popup-background-light .quick-toggle-menu,
+.bms-popup-surface-light .quick-toggle-menu,
+.bms-popup-background-dark .quick-toggle-menu-container .quick-toggle-menu,
+.bms-popup-surface-dark .quick-toggle-menu-container .quick-toggle-menu,
+.bms-popup-background-light .quick-toggle-menu-container .quick-toggle-menu,
+.bms-popup-surface-light .quick-toggle-menu-container .quick-toggle-menu {
+    border: 1px solid rgba(255, 255, 255, 0.06) !important;
+}
