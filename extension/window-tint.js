@@ -112,13 +112,15 @@ export class WindowTintManager {
 
     _connectDisplay() {
         this._displayIds = [
-            [global.display, global.display.connect('focus-window', (_d, w) => {
-                this._queueSample(w);
+            [global.display, global.display.connect('notify::focus-window', () => {
+                const focused = global.display.focus_window;
+                this._queueSample(focused);
                 this._updatePanelTint();
             })],
             [global.display, global.display.connect('window-created', (_d, w) => {
                 this._watchWindow(w);
-                this._queueSample(w);
+                if (w === global.display.focus_window)
+                    this._queueSample(w);
             })],
         ];
     }
@@ -132,7 +134,6 @@ export class WindowTintManager {
             'notify::maximized-vertically',
             'notify::fullscreen',
             'notify::wm-class',
-            'size-changed',
         ])
             ids.push(window.connect(signal, () => {
                 this._queueSample(window);
@@ -241,6 +242,7 @@ export class WindowTintManager {
     }
 
     _onSchemeChanged() {
+        this._cache.clear();
         this._refreshZen(false);
         this.refreshAll();
     }
@@ -257,10 +259,14 @@ export class WindowTintManager {
             this._sampleId = 0;
             const queue = [...this._sampleQueue];
             this._sampleQueue.clear();
-            for (const w of queue)
-                this._sampleWindow(w);
+            this._processSampleQueue(queue);
             return GLib.SOURCE_REMOVE;
         });
+    }
+
+    async _processSampleQueue(queue) {
+        for (const window of queue)
+            await this._sampleWindow(window);
     }
 
     async _loadPixbuf() {
@@ -395,48 +401,56 @@ export class WindowTintManager {
                 continue;
             }
             let info;
-            while ((info = children.next_file(null)) !== null) {
-                if (info.get_file_type() !== Gio.FileType.DIRECTORY)
-                    continue;
-                const profile = dir.get_child(info.get_name());
-                const prefs = profile.get_child('prefs.js');
-                if (!prefs.query_exists(null))
-                    continue;
-                if (this._zenProfiles.some(p => p.prefs.get_path() === prefs.get_path()))
-                    continue;
-                const css = profile.get_child('chrome').get_child('userChrome.css');
-                const entry = {
-                    profile,
-                    prefs,
-                    css,
-                    prefsStamp: null,
-                    prefsActive: null,
-                    cssStamp: null,
-                    cssText: null,
-                    monitors: [],
-                };
-                try {
-                    const dirMonitor = profile.monitor_directory(
-                        Gio.FileMonitorFlags.WATCH_MOVES, null);
-                    dirMonitor.connect('changed', (_m, file) => {
-                        const name = file?.get_basename?.();
-                        if (!name || name === 'prefs.js' || name === 'userChrome.css')
-                            this._refreshZen(false);
-                    });
-                    entry.monitors.push(dirMonitor);
-                    this._monitors.push(dirMonitor);
-                } catch (_e) {
-                    // Polling covers profile updates.
+            try {
+                while ((info = children.next_file(null)) !== null) {
+                    if (info.get_file_type() !== Gio.FileType.DIRECTORY)
+                        continue;
+                    const profile = dir.get_child(info.get_name());
+                    const prefs = profile.get_child('prefs.js');
+                    if (!prefs.query_exists(null))
+                        continue;
+                    if (this._zenProfiles.some(p => p.prefs.get_path() === prefs.get_path()))
+                        continue;
+                    const css = profile.get_child('chrome').get_child('userChrome.css');
+                    const entry = {
+                        profile,
+                        prefs,
+                        css,
+                        prefsStamp: null,
+                        prefsActive: null,
+                        cssStamp: null,
+                        cssText: null,
+                        monitors: [],
+                    };
+                    try {
+                        const dirMonitor = profile.monitor_directory(
+                            Gio.FileMonitorFlags.WATCH_MOVES, null);
+                        dirMonitor.connect('changed', (_m, file) => {
+                            const name = file?.get_basename?.();
+                            if (!name || name === 'prefs.js' || name === 'userChrome.css')
+                                this._refreshZen(false);
+                        });
+                        entry.monitors.push(dirMonitor);
+                        this._monitors.push(dirMonitor);
+                    } catch (_e) {
+                        // Polling covers profile updates.
+                    }
+                    try {
+                        const fileMonitor = prefs.monitor_file(Gio.FileMonitorFlags.WATCH_MOVES, null);
+                        fileMonitor.connect('changed', () => this._refreshZen(false));
+                        entry.monitors.push(fileMonitor);
+                        this._monitors.push(fileMonitor);
+                    } catch (_e) {
+                        // Polling covers prefs updates.
+                    }
+                    this._zenProfiles.push(entry);
                 }
+            } finally {
                 try {
-                    const fileMonitor = prefs.monitor_file(Gio.FileMonitorFlags.WATCH_MOVES, null);
-                    fileMonitor.connect('changed', () => this._refreshZen(false));
-                    entry.monitors.push(fileMonitor);
-                    this._monitors.push(fileMonitor);
+                    children.close(null);
                 } catch (_e) {
-                    // Polling covers prefs updates.
+                    // already closed
                 }
-                this._zenProfiles.push(entry);
             }
         }
     }
