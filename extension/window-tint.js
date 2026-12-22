@@ -2,6 +2,7 @@ import Gio from 'gi://Gio';
 import GLib from 'gi://GLib';
 import Shell from 'gi://Shell';
 import St from 'gi://St';
+import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 
 const ZEN_PROFILE_ROOTS = [
     '.var/app/app.zen_browser.zen/.zen',
@@ -64,8 +65,14 @@ export class WindowTintManager {
     }
 
     destroy() {
-        if (!global.lucent_tint_provider || global.lucent_tint_provider === this)
+        if (!global.lucent_tint_provider || global.lucent_tint_provider === this) {
             global.blur_my_shell?._panel_blur?.set_tint?.(null);
+            try {
+                Main.panel?.remove_style_class_name('lucent-topbar-divider');
+            } catch (_e) {
+                // panel actor is gone
+            }
+        }
         if (this._sampleId) {
             GLib.source_remove(this._sampleId);
             this._sampleId = 0;
@@ -235,10 +242,19 @@ export class WindowTintManager {
         if (global.lucent_tint_provider && global.lucent_tint_provider !== this)
             return;
         const focused = global.display.focus_window;
-        const tint = this._isStaticWindow(focused)
+        const maximized = this._isStaticWindow(focused);
+        const tint = maximized
             ? this.get_window_tint(focused)
             : null;
         global.blur_my_shell?._panel_blur?.set_tint?.(tint);
+        try {
+            if (maximized)
+                Main.panel?.add_style_class_name('lucent-topbar-divider');
+            else
+                Main.panel?.remove_style_class_name('lucent-topbar-divider');
+        } catch (_e) {
+            // panel actor is unavailable during session shutdown
+        }
     }
 
     _onSchemeChanged() {
