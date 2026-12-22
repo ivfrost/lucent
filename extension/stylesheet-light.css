@@ -342,13 +342,6 @@
 #panel.lucent-fullscreen {
     background-color: rgba(250, 250, 251, 0.90) !important;
 }
-/* Subtle hairline under the top bar while a maximized window is present. */
-#panel.transparent-panel.lucent-topbar-divider,
-#panel.contrasted-panel.lucent-topbar-divider,
-#panel.lucent-topbar-divider {
-    border-bottom: 1px solid rgba(34, 34, 38, 0.08) !important;
-}
-
 
 /* GDM greeter: let our lock-screen-style blurred background show through. */
 #lockDialogGroup.lucent-gdm {
