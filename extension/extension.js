@@ -69,6 +69,7 @@ export default class GnomeStyleExtension extends Extension {
         this._tintManager = null;
 
         if (Main.sessionMode.currentMode === 'gdm') {
+            this._syncGdmThemeMode();
             this._enableGdmBackgroundBlur();
         } else {
             this._setupWorkspaceSwitcher();
@@ -138,6 +139,51 @@ export default class GnomeStyleExtension extends Extension {
         this._disableDockBlur();
         this._grid = null;
         this._panel = null;
+    }
+
+    _gdmThemeMode() {
+        try {
+            const marker = Gio.File.new_for_path('/etc/gnome-style/gdm-theme-mode');
+            const [ok, contents] = marker.load_contents(null);
+            if (ok) {
+                const mode = new TextDecoder().decode(contents).trim();
+                if (mode === 'dark' || mode === 'light')
+                    return mode;
+            }
+        } catch (_e) {
+            // Marker is optional.
+        }
+        try {
+            const conf = Gio.File.new_for_path('/etc/dconf/db/gdm.d/40-gnome-style-theme');
+            const [ok, contents] = conf.load_contents(null);
+            if (ok) {
+                const text = new TextDecoder().decode(contents);
+                if (/color-scheme='prefer-dark'/.test(text))
+                    return 'dark';
+                if (/color-scheme='prefer-light'/.test(text))
+                    return 'light';
+            }
+        } catch (_e) {
+            // Fall back to the system dconf database.
+        }
+        return null;
+    }
+
+    _syncGdmThemeMode() {
+        const mode = this._gdmThemeMode();
+        if (!mode)
+            return;
+        try {
+            const settings = new Gio.Settings({ schema_id: 'org.gnome.desktop.interface' });
+            const scheme = mode === 'dark' ? 'prefer-dark' : 'prefer-light';
+            if (settings.get_string('color-scheme') !== scheme)
+                settings.set_string('color-scheme', scheme);
+            const iconTheme = mode === 'dark' ? 'Colloid-Dark' : 'Colloid-Light';
+            if (settings.get_string('icon-theme') !== iconTheme)
+                settings.set_string('icon-theme', iconTheme);
+        } catch (_e) {
+            // Keep the system dconf values if user dconf is read-only.
+        }
     }
 
     _enableGdmBackgroundBlur() {
