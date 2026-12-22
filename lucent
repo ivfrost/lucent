@@ -546,6 +546,33 @@ window.window.solid-csd windowhandle:backdrop {
     background-color: transparent;
     background-image: none;
 }
+
+/* Maximized and fullscreen terminals share the panel's static blur; keep the
+   titlebar clear so it matches the top bar. */
+window.window.maximized,
+window.window.csd.maximized,
+window.window.solid-csd.maximized,
+window.window.fullscreen,
+window.window.csd.fullscreen,
+window.window.solid-csd.fullscreen {
+    --headerbar-bg-color: transparent;
+    --headerbar-backdrop-color: transparent;
+}
+window.window.maximized headerbar,
+window.window.csd.maximized headerbar,
+window.window.solid-csd.maximized headerbar,
+window.window.maximized windowhandle,
+window.window.csd.maximized windowhandle,
+window.window.solid-csd.maximized windowhandle,
+window.window.fullscreen headerbar,
+window.window.csd.fullscreen headerbar,
+window.window.solid-csd.fullscreen headerbar,
+window.window.fullscreen windowhandle,
+window.window.csd.fullscreen windowhandle,
+window.window.solid-csd.fullscreen windowhandle {
+    background-color: transparent;
+    background-image: none;
+}
 CSS
         cat > "$XDG_CONFIG_HOME/ghostty/lucent.conf" <<EOF
 # Lucent: unified terminal glass matching the headerbar.

@@ -254,7 +254,7 @@ diff --git a/components/panel/index.js b/components/panel/index.js
      }
  
      enable() {
-@@ -98,6 +100,33 @@
+@@ -98,6 +100,34 @@
              if (this.settings.panel.PIPELINE_AUTO_MODE)
                  this.update_pipeline();
              this.update_visibility();
@@ -272,7 +272,8 @@ diff --git a/components/panel/index.js b/components/panel/index.js
 +    set_tint(tint) {
 +        this._lucent_tint = tint ? [...tint] : null;
 +        this.actors_list.forEach(actors => {
-+            actors.static_blur?.setTint?.(this._lucent_tint);
++            if (actors.static_blur && typeof actors.widgets.background?.setTint === 'function')
++                actors.widgets.background.setTint(this._lucent_tint);
 +        });
 +    }
 +
@@ -288,17 +289,18 @@ diff --git a/components/panel/index.js b/components/panel/index.js
          });
      }
  
-@@ -172,6 +201,9 @@
+@@ -172,6 +202,10 @@
              should_override: true,
          };
          this.actors_list.push(actors);
-+        if (this._lucent_tint && actors.static_blur)
-+            actors.static_blur.setTint(this._lucent_tint);
++        if (this._lucent_tint && actors.static_blur &&
++            typeof actors.widgets.background?.setTint === 'function')
++            actors.widgets.background.setTint(this._lucent_tint);
 +        this.update_fullscreen_class();
  
          this.connect_actor_signals(actors,
              panel,
-@@ -542,8 +574,34 @@
+@@ -542,8 +576,34 @@
          else
              style = null;
  
@@ -333,7 +335,7 @@ diff --git a/components/panel/index.js b/components/panel/index.js
      }
  
      panel_hide_blur_dynamically() {
-@@ -655,6 +713,10 @@
+@@ -655,6 +715,10 @@
  
          this.discovery.disable();
          this.clear_visibility_update();

@@ -38,6 +38,7 @@ export class WindowTintManager {
         this._zenKey = null;
         this._zenColor = null;
         this._zenProfiles = [];
+        this._zenWindowCache = new Map();
         this._sampleQueue = new Set();
         this._sampleId = 0;
         this._Pixbuf = null;
@@ -55,15 +56,16 @@ export class WindowTintManager {
                 this._watchWindow(actor.meta_window);
         }
         this._queueSample(global.display.focus_window);
-        this._pollId = GLib.timeout_add_seconds(GLib.PRIORITY_DEFAULT, 2, () => {
-            this._refreshZen(true);
+        this._pollId = GLib.timeout_add(GLib.PRIORITY_DEFAULT, 1000, () => {
+            this._refreshZen(false);
             return GLib.SOURCE_CONTINUE;
         });
         this.refreshAll();
     }
 
     destroy() {
-        global.blur_my_shell?._panel_blur?.set_tint?.(null);
+        if (!global.lucent_tint_provider || global.lucent_tint_provider === this)
+            global.blur_my_shell?._panel_blur?.set_tint?.(null);
         if (this._sampleId) {
             GLib.source_remove(this._sampleId);
             this._sampleId = 0;
@@ -105,6 +107,7 @@ export class WindowTintManager {
             this._displayIds = null;
         }
         this._cache.clear();
+        this._zenWindowCache.clear();
     }
 
     _connectDisplay() {
@@ -128,7 +131,6 @@ export class WindowTintManager {
             'notify::maximized-horizontally',
             'notify::maximized-vertically',
             'notify::fullscreen',
-            'notify::title',
             'notify::wm-class',
             'size-changed',
         ])
@@ -139,6 +141,7 @@ export class WindowTintManager {
             }));
         ids.push(window.connect('unmanaging', () => {
             this._cache.delete(window);
+            this._zenWindowCache.delete(window);
             this._windowIds.delete(window);
             if (window === global.display.focus_window)
                 this._updatePanelTint();
@@ -157,13 +160,40 @@ export class WindowTintManager {
     }
 
     _isZen(window) {
-        try {
-            const appId = window.get_gtk_application_id?.() ?? '';
-            const cls = window.get_wm_class?.() ?? '';
-            return `${appId} ${cls}`.toLowerCase().includes('zen');
-        } catch (_e) {
+        if (!window)
             return false;
+        if (this._zenWindowCache.has(window))
+            return this._zenWindowCache.get(window);
+        let isZen = false;
+        try {
+            const ids = [
+                window.get_gtk_application_id?.(),
+                window.get_wm_class?.(),
+                window.get_sandboxed_app_id?.(),
+            ].filter(Boolean).join(' ').toLowerCase();
+            if (ids.includes('zen'))
+                isZen = true;
+        } catch (_e) {
+            // fall through to the process check
         }
+        if (!isZen) {
+            try {
+                const pid = window.get_pid?.();
+                if (pid > 0) {
+                    const [ok, contents] = GLib.file_get_contents(`/proc/${pid}/cmdline`);
+                    if (ok) {
+                        const cmd = (this._decoder ?? new TextDecoder())
+                            .decode(contents).toLowerCase();
+                        if (cmd.includes('zen'))
+                            isZen = true;
+                    }
+                }
+            } catch (_e) {
+                // keep the window classified as non-Zen
+            }
+        }
+        this._zenWindowCache.set(window, isZen);
+        return isZen;
     }
 
     get_window_tint(window) {
@@ -182,6 +212,7 @@ export class WindowTintManager {
     refreshAll() {
         global.blur_my_shell?._applications_blur?.refresh_all_window_tints?.();
         this._updatePanelTint();
+        this._queueSample(global.display.focus_window);
     }
 
     _refreshWindow(window) {
@@ -200,6 +231,8 @@ export class WindowTintManager {
     }
 
     _updatePanelTint() {
+        if (global.lucent_tint_provider && global.lucent_tint_provider !== this)
+            return;
         const focused = global.display.focus_window;
         const tint = this._isStaticWindow(focused)
             ? this.get_window_tint(focused)
@@ -215,10 +248,12 @@ export class WindowTintManager {
     _queueSample(window) {
         if (!window || this._isZen(window))
             return;
+        if (global.lucent_tint_provider && global.lucent_tint_provider !== this)
+            return;
         this._sampleQueue.add(window);
         if (this._sampleId)
             return;
-        this._sampleId = GLib.timeout_add(GLib.PRIORITY_DEFAULT, 250, () => {
+        this._sampleId = GLib.timeout_add(GLib.PRIORITY_DEFAULT, 350, () => {
             this._sampleId = 0;
             const queue = [...this._sampleQueue];
             this._sampleQueue.clear();
@@ -270,6 +305,8 @@ export class WindowTintManager {
 
     async _sampleWindow(window) {
         if (!window || window.get_compositor_private() === null)
+            return;
+        if (global.lucent_tint_provider && global.lucent_tint_provider !== this)
             return;
         if (global.display.focus_window !== window)
             return;
@@ -367,38 +404,79 @@ export class WindowTintManager {
                     continue;
                 if (this._zenProfiles.some(p => p.prefs.get_path() === prefs.get_path()))
                     continue;
+                const css = profile.get_child('chrome').get_child('userChrome.css');
                 const entry = {
                     profile,
                     prefs,
-                    css: profile.get_child('chrome').get_child('userChrome.css'),
-                    monitor: null,
+                    css,
+                    prefsStamp: null,
+                    prefsActive: null,
+                    cssStamp: null,
+                    cssText: null,
+                    monitors: [],
                 };
                 try {
-                    entry.monitor = prefs.monitor_file(Gio.FileMonitorFlags.NONE, null);
-                    entry.monitor.connect('changed', () => this._refreshZen(false));
-                    this._monitors.push(entry.monitor);
+                    const dirMonitor = profile.monitor_directory(
+                        Gio.FileMonitorFlags.WATCH_MOVES, null);
+                    dirMonitor.connect('changed', (_m, file) => {
+                        const name = file?.get_basename?.();
+                        if (!name || name === 'prefs.js' || name === 'userChrome.css')
+                            this._refreshZen(false);
+                    });
+                    entry.monitors.push(dirMonitor);
+                    this._monitors.push(dirMonitor);
                 } catch (_e) {
-                    // Polling will cover it.
+                    // Polling covers profile updates.
+                }
+                try {
+                    const fileMonitor = prefs.monitor_file(Gio.FileMonitorFlags.WATCH_MOVES, null);
+                    fileMonitor.connect('changed', () => this._refreshZen(false));
+                    entry.monitors.push(fileMonitor);
+                    this._monitors.push(fileMonitor);
+                } catch (_e) {
+                    // Polling covers prefs updates.
                 }
                 this._zenProfiles.push(entry);
             }
         }
     }
 
+    _fileStamp(file) {
+        try {
+            const info = file.query_info(
+                'time::modified,time::modified-usec,standard::size',
+                Gio.FileQueryInfoFlags.NONE, null);
+            return `${info.get_attribute_uint64('time::modified')}:` +
+                `${info.get_attribute_uint64('time::modified-usec')}:` +
+                `${info.get_size()}`;
+        } catch (_e) {
+            return null;
+        }
+    }
+
     _refreshZen(_force) {
+        if (global.lucent_tint_provider && global.lucent_tint_provider !== this)
+            return;
         let activeUuid = null;
         let activeProfile = null;
         for (const entry of this._zenProfiles) {
-            try {
-                const text = this._decoder.decode(entry.prefs.load_contents(null)[1]);
-                const matches = [...text.matchAll(/user_pref\("zen\.workspaces\.active",\s*"\{?([^"}]+)\}?"\)/g)];
-                if (matches.length) {
-                    activeUuid = matches[matches.length - 1][1];
-                    activeProfile = entry;
-                    break;
+            const stamp = this._fileStamp(entry.prefs);
+            if (stamp !== entry.prefsStamp) {
+                entry.prefsStamp = stamp;
+                entry.prefsActive = null;
+                try {
+                    const text = this._decoder.decode(entry.prefs.load_contents(null)[1]);
+                    const matches = [...text.matchAll(/user_pref\("zen\.workspaces\.active",\s*"\{?([^"}]+)\}?"\)/g)];
+                    if (matches.length)
+                        entry.prefsActive = matches[matches.length - 1][1];
+                } catch (_e) {
+                    // Ignore transient prefs.js writes.
                 }
-            } catch (_e) {
-                // Ignore transient prefs.js writes.
+            }
+            if (entry.prefsActive) {
+                activeUuid = entry.prefsActive;
+                activeProfile = entry;
+                break;
             }
         }
         if (!activeUuid || !activeProfile) {
@@ -416,7 +494,13 @@ export class WindowTintManager {
         }
         let color = null;
         try {
-            const css = this._decoder.decode(activeProfile.css.load_contents(null)[1]);
+            const stamp = this._fileStamp(activeProfile.css);
+            if (stamp !== activeProfile.cssStamp) {
+                activeProfile.cssStamp = stamp;
+                activeProfile.cssText = this._decoder.decode(
+                    activeProfile.css.load_contents(null)[1]);
+            }
+            const css = activeProfile.cssText ?? '';
             const escaped = activeUuid.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
             const re = new RegExp(
                 `zen-workspace-id="\\{${escaped}\\}"[\\s\\S]{0,500}?--zen-main-browser-background:\\s*light-dark\\(rgba\\(([^)]+)\\),\\s*rgba\\(([^)]+)\\)\\)`
