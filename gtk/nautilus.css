@@ -112,3 +112,12 @@ window.nautilus-window toolbarview > .bottom-bar.raised:backdrop {
   box-shadow: none;
   border-bottom: none;
 }
+
+/* Maximized/fullscreen Nautilus uses the panel's static blur behind its
+   sidebar so it matches the top bar exactly. */
+window.nautilus-window.maximized .sidebar-pane,
+window.nautilus-window.maximized .sidebar-pane:backdrop,
+window.nautilus-window.fullscreen .sidebar-pane,
+window.nautilus-window.fullscreen .sidebar-pane:backdrop {
+  background-color: transparent;
+}

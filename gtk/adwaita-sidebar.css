@@ -196,3 +196,49 @@ window.background .titlebar:backdrop {
   box-shadow: none;
   border-bottom: none;
 }
+
+/* Maximized and fullscreen windows use the same static top-bar blur pipeline
+   as the panel. Let that blur show directly through headerbars and sidebars so
+   all top-level glass is unified. */
+window.background.maximized headerbar,
+window.background.maximized headerbar:backdrop,
+window.background.maximized headerbar.titlebar,
+window.background.maximized headerbar.titlebar:backdrop,
+window.background.fullscreen headerbar,
+window.background.fullscreen headerbar:backdrop,
+window.background.fullscreen headerbar.titlebar,
+window.background.fullscreen headerbar.titlebar:backdrop,
+window.background.maximized toolbarview > .top-bar headerbar,
+window.background.maximized toolbarview > .top-bar headerbar:backdrop,
+window.background.fullscreen toolbarview > .top-bar headerbar,
+window.background.fullscreen toolbarview > .top-bar headerbar:backdrop {
+  background-color: transparent;
+}
+window.background.maximized toolbarview > .top-bar,
+window.background.maximized toolbarview > .top-bar.raised,
+window.background.maximized toolbarview > .top-bar.raised:backdrop,
+window.background.maximized toolbarview > .bottom-bar,
+window.background.maximized toolbarview > .bottom-bar.raised,
+window.background.maximized toolbarview > .bottom-bar.raised:backdrop,
+window.background.fullscreen toolbarview > .top-bar,
+window.background.fullscreen toolbarview > .top-bar.raised,
+window.background.fullscreen toolbarview > .top-bar.raised:backdrop,
+window.background.fullscreen toolbarview > .bottom-bar,
+window.background.fullscreen toolbarview > .bottom-bar.raised,
+window.background.fullscreen toolbarview > .bottom-bar.raised:backdrop {
+  background-color: transparent;
+}
+window.background.maximized .sidebar-pane,
+window.background.maximized .sidebar-pane:backdrop,
+window.background.fullscreen .sidebar-pane,
+window.background.fullscreen .sidebar-pane:backdrop {
+  background-color: transparent;
+}
+window.background.maximized .content-pane toolbarview > .top-bar,
+window.background.maximized .content-pane toolbarview > .top-bar.raised,
+window.background.maximized .content-pane toolbarview > .top-bar.raised:backdrop,
+window.background.fullscreen .content-pane toolbarview > .top-bar,
+window.background.fullscreen .content-pane toolbarview > .top-bar.raised,
+window.background.fullscreen .content-pane toolbarview > .top-bar.raised:backdrop {
+  background-color: var(--window-bg-color);
+}

@@ -39,3 +39,14 @@
   scale: 1 !important;
   filter: none !important;
 }
+
+/* Maximized and fullscreen Zen windows share the panel's static blur; keep
+   the browser glass clear so the sidebar and toolbar match the top bar. */
+:root[sizemode="maximized"]:has(#zen-workspaces-button toolbarbutton[active="true"]) #zen-browser-background,
+:root[sizemode="maximized"]:has(#zen-workspaces-button toolbarbutton[active="true"]) #zen-toolbar-background,
+:root[sizemode="fullscreen"]:has(#zen-workspaces-button toolbarbutton[active="true"]) #zen-browser-background,
+:root[sizemode="fullscreen"]:has(#zen-workspaces-button toolbarbutton[active="true"]) #zen-toolbar-background {
+  --zen-main-browser-background: transparent !important;
+  --zen-main-browser-background-toolbar: transparent !important;
+  --zen-background-opacity: 1 !important;
+}
