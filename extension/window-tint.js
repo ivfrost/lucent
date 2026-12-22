@@ -3,7 +3,6 @@ import GLib from 'gi://GLib';
 import Meta from 'gi://Meta';
 import Shell from 'gi://Shell';
 import St from 'gi://St';
-import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 
 const ZEN_PROFILE_ROOTS = [
     '.var/app/app.zen_browser.zen/.zen',
@@ -44,9 +43,6 @@ export class WindowTintManager {
         this._sampleQueue = new Set();
         this._sampleId = 0;
         this._Pixbuf = null;
-        this._divider = null;
-        this._dividerIds = [];
-        this._dividerColor = null;
     }
 
     enable() {
@@ -65,30 +61,12 @@ export class WindowTintManager {
             this._refreshZen(false);
             return GLib.SOURCE_CONTINUE;
         });
-        this._ensureDivider();
         this.refreshAll();
     }
 
     destroy() {
         if (!global.lucent_tint_provider || global.lucent_tint_provider === this)
             global.blur_my_shell?._panel_blur?.set_tint?.(null);
-        for (const [object, id] of this._dividerIds) {
-            try {
-                object.disconnect(id);
-            } catch (_e) {
-                // actor already gone
-            }
-        }
-        this._dividerIds = [];
-        if (this._divider) {
-            this._divider.destroy();
-            this._divider = null;
-        }
-        try {
-            Main.panel?.remove_style_class_name('lucent-topbar-divider');
-        } catch (_e) {
-            // panel actor is gone
-        }
         if (this._sampleId) {
             GLib.source_remove(this._sampleId);
             this._sampleId = 0;
@@ -294,68 +272,14 @@ export class WindowTintManager {
         return null;
     }
 
-    _ensureDivider() {
-        if (this._divider)
-            return;
-        const uiGroup = Main.uiGroup ?? Main.layoutManager?.uiGroup ?? null;
-        if (!uiGroup)
-            return;
-        this._divider = new St.Widget({
-            name: 'lucentTopbarDivider',
-            reactive: false,
-            visible: false,
-        });
-        uiGroup.add_child(this._divider);
-        const connect = (object, signal) => {
-            try {
-                this._dividerIds.push([object, object.connect(signal,
-                    () => this._syncDivider())]);
-            } catch (_e) {
-                // optional layout signal
-            }
-        };
-        if (Main.panel)
-            connect(Main.panel, 'notify::height');
-        if (Main.layoutManager)
-            connect(Main.layoutManager, 'monitors-changed');
-        this._syncDivider();
-    }
-
-    _syncDivider() {
-        if (!this._divider)
-            return;
-        const monitor = Main.layoutManager?.primaryMonitor;
-        const panel = Main.panel;
-        if (!monitor || !panel)
-            return;
-        const panelHeight = panel.get_height();
-        if (panelHeight <= 0)
-            return;
-        this._divider.set_position(monitor.x, monitor.y + panelHeight - 1);
-        this._divider.set_size(monitor.width, 1);
-        const color = this._isDark()
-            ? 'background-color: rgba(255, 255, 255, 0.08);'
-            : 'background-color: rgba(34, 34, 38, 0.08);';
-        if (color !== this._dividerColor) {
-            this._dividerColor = color;
-            this._divider.set_style(color);
-        }
-    }
-
     _updatePanelTint() {
         if (global.lucent_tint_provider && global.lucent_tint_provider !== this)
             return;
         const panelWindow = this._panelReferenceWindow();
-        const maximized = Boolean(panelWindow);
         const tint = panelWindow
             ? this.get_window_tint(panelWindow)
             : null;
         global.blur_my_shell?._panel_blur?.set_tint?.(tint);
-        this._ensureDivider();
-        if (this._divider) {
-            this._syncDivider();
-            this._divider.visible = maximized && !panelWindow.fullscreen;
-        }
     }
 
     _onSchemeChanged() {
