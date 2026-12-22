@@ -663,3 +663,11 @@
 .bms-popup-surface-light .modal-dialog {
     background-color: #36363a !important;
 }
+
+/* Alt-Tab switcher text contrast over the dark frosted surface. */
+.bms-popup-surface-dark .switcher-list .item-box,
+.bms-popup-background-dark .switcher-list .item-box,
+.bms-popup-surface-dark .switcher-list .item-box StLabel,
+.bms-popup-background-dark .switcher-list .item-box StLabel {
+    color: rgba(255, 255, 255, 0.94) !important;
+}

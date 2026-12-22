@@ -8,7 +8,7 @@ window.nautilus-window.view {
    body share --view-bg-color. Paint that on the opaque content pane and leave
    the headerbar, toolbar, pathbar, and views to stock libadwaita/Nautilus CSS. */
 window.nautilus-window .content-pane {
-  background-color: var(--view-bg-color, var(--window-bg-color));
+  background-color: var(--window-bg-color);
 }
 
 window.nautilus-window headerbar,
@@ -71,7 +71,7 @@ window.nautilus-window placessidebar list > separator {
 @media (prefers-color-scheme: light) {
   window.nautilus-window .sidebar-pane,
   window.nautilus-window .sidebar-pane:backdrop {
-    background-color: rgba(250, 250, 251, 0.37);
+    background-color: rgba(250, 250, 251, 0.55);
   }
   window.nautilus-window .sidebar-pane {
     --border-color: color-mix(in srgb, var(--sidebar-fg-color, currentColor) 14%, transparent);
@@ -96,7 +96,7 @@ window.nautilus-window toolbarview > .top-bar headerbar,
 window.nautilus-window toolbarview > .top-bar headerbar:backdrop,
 window.nautilus-window toolbarview > .bottom-bar headerbar,
 window.nautilus-window toolbarview > .bottom-bar headerbar:backdrop {
-  background-color: var(--view-bg-color, var(--window-bg-color));
+  background-color: var(--window-bg-color);
   background-image: none;
   box-shadow: none;
   border-bottom: none;
@@ -107,7 +107,7 @@ window.nautilus-window toolbarview > .top-bar.raised:backdrop,
 window.nautilus-window toolbarview > .bottom-bar,
 window.nautilus-window toolbarview > .bottom-bar.raised,
 window.nautilus-window toolbarview > .bottom-bar.raised:backdrop {
-  background-color: var(--view-bg-color, var(--window-bg-color));
+  background-color: var(--window-bg-color);
   background-image: none;
   box-shadow: none;
   border-bottom: none;

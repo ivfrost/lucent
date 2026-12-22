@@ -175,7 +175,7 @@ placessidebar list > separator {
 @media (prefers-color-scheme: light) {
   .sidebar-pane,
   .sidebar-pane:backdrop {
-    background-color: rgba(250, 250, 251, 0.37);
+    background-color: rgba(250, 250, 251, 0.55);
   }
   .sidebar-pane {
     --border-color: color-mix(in srgb, var(--sidebar-fg-color, currentColor) 14%, transparent);

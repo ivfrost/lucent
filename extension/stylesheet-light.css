@@ -698,3 +698,25 @@
 .bms-popup-surface-light .modal-dialog {
     background-color: #fafafb !important;
 }
+
+/* Alt-Tab switcher text contrast over the light frosted surface. */
+.bms-popup-surface-light .switcher-list .item-box,
+.bms-popup-background-light .switcher-list .item-box,
+.bms-popup-surface-light .switcher-list .item-box StLabel,
+.bms-popup-background-light .switcher-list .item-box StLabel {
+    color: rgba(22, 22, 26, 0.92) !important;
+}
+.bms-popup-surface-light .switcher-list .item-box:hover,
+.bms-popup-background-light .switcher-list .item-box:hover {
+    background-color: rgba(0, 0, 0, 0.10) !important;
+}
+.bms-popup-surface-light .switcher-list .item-box:focus,
+.bms-popup-surface-light .switcher-list .item-box:selected,
+.bms-popup-surface-light .switcher-list .item-box:highlighted,
+.bms-popup-surface-light .switcher-list .item-box:checked,
+.bms-popup-background-light .switcher-list .item-box:focus,
+.bms-popup-background-light .switcher-list .item-box:selected,
+.bms-popup-background-light .switcher-list .item-box:highlighted,
+.bms-popup-background-light .switcher-list .item-box:checked {
+    background-color: rgba(0, 0, 0, 0.16) !important;
+}
