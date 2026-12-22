@@ -6,6 +6,7 @@ import St from 'gi://St';
 import * as Background from 'resource:///org/gnome/shell/ui/background.js';
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 import {Extension} from 'resource:///org/gnome/shell/extensions/extension.js';
+import {WindowTintManager} from './window-tint.js';
 
 // Keep GNOME's built-in Quick Settings order first, then extension-added
 // switches (Caffeine, GSConnect, Night Light slider, ...) after, alphabetically.
@@ -65,6 +66,7 @@ export default class GnomeStyleExtension extends Extension {
         this._origActivitiesClickGesture = null;
         this._dockBlurTargets = new Map();
         this._dockBlurScanId = 0;
+        this._tintManager = null;
 
         if (Main.sessionMode.currentMode === 'gdm') {
             this._enableGdmBackgroundBlur();
@@ -72,6 +74,10 @@ export default class GnomeStyleExtension extends Extension {
             this._setupWorkspaceSwitcher();
             if (this._styleMode() === 'on')
                 this._setupDockBlur();
+            this._tintManager = new WindowTintManager(this);
+            this._tintManager.enable();
+            global.lucent_tint_provider = this._tintManager;
+            this._tintManager.refreshAll();
         }
 
         if (!this._panel || !this._grid)
@@ -95,6 +101,12 @@ export default class GnomeStyleExtension extends Extension {
     }
 
     disable() {
+        if (global.lucent_tint_provider === this._tintManager) {
+            delete global.lucent_tint_provider;
+            global.blur_my_shell?._applications_blur?.refresh_all_window_tints?.();
+        }
+        this._tintManager?.destroy();
+        this._tintManager = null;
         this._disableGdmBackgroundBlur();
         if (this._activities) {
             if (this._origActivitiesClickGesture &&

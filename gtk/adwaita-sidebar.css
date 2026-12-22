@@ -30,9 +30,9 @@ window.background headerbar:backdrop,
 window.background headerbar.titlebar,
 window.background headerbar.titlebar:backdrop {
   background-color: color-mix(in srgb, color-mix(in srgb, var(--headerbar-bg-color) 88%, black) 72%, transparent);
-  background-image: none !important;
-  box-shadow: none !important;
-  border-bottom: none !important;
+  background-image: none;
+  box-shadow: none;
+  border-bottom: none;
 }
 window.background toolbarview > .top-bar,
 window.background toolbarview > .top-bar.raised,
@@ -41,9 +41,9 @@ window.background toolbarview > .bottom-bar,
 window.background toolbarview > .bottom-bar.raised,
 window.background toolbarview > .bottom-bar.raised:backdrop {
   background-color: color-mix(in srgb, color-mix(in srgb, var(--headerbar-bg-color) 88%, black) 72%, transparent);
-  background-image: none !important;
-  box-shadow: none !important;
-  border-bottom: none !important;
+  background-image: none;
+  box-shadow: none;
+  border-bottom: none;
 }
 window.background toolbarview > .top-bar headerbar,
 window.background toolbarview > .top-bar headerbar:backdrop,
@@ -54,9 +54,9 @@ window.background toolbarview > .top-bar searchbar:backdrop,
 window.background toolbarview > .top-bar searchbar > revealer > box,
 window.background toolbarview > .bottom-bar searchbar > revealer > box {
   background-color: transparent;
-  background-image: none !important;
-  box-shadow: none !important;
-  border-bottom: none !important;
+  background-image: none;
+  box-shadow: none;
+  border-bottom: none;
 }
 @media (prefers-color-scheme: light) {
   window.background headerbar,
@@ -88,10 +88,10 @@ window.background .content-pane toolbarview > .bottom-bar.raised,
 window.background .content-pane toolbarview > .bottom-bar.raised:backdrop,
 window.background .content-pane.toolbarview > .top-bar,
 window.background .content-pane.toolbarview > .bottom-bar {
-  background-color: var(--window-bg-color) !important;
-  background-image: none !important;
-  box-shadow: none !important;
-  border-bottom: none !important;
+  background-color: var(--window-bg-color);
+  background-image: none;
+  box-shadow: none;
+  border-bottom: none;
 }
 window.background .content-pane headerbar,
 window.background .content-pane headerbar:backdrop,
@@ -104,10 +104,10 @@ window.background .content-pane toolbarview > .bottom-bar headerbar:backdrop,
 window.background .content-pane toolbarview > .top-bar searchbar,
 window.background .content-pane toolbarview > .top-bar searchbar:backdrop,
 window.background .content-pane toolbarview > .top-bar searchbar > revealer > box {
-  background-color: transparent !important;
-  background-image: none !important;
-  box-shadow: none !important;
-  border-bottom: none !important;
+  background-color: transparent;
+  background-image: none;
+  box-shadow: none;
+  border-bottom: none;
 }
 window.background .content-pane toolbarview > *:not(.top-bar):not(.bottom-bar) {
   background-color: var(--window-bg-color);
@@ -117,7 +117,7 @@ window.background .sidebar-pane headerbar:backdrop,
 window.background .sidebar-pane toolbarview > .top-bar headerbar,
 window.background .sidebar-pane toolbarview > .bottom-bar headerbar,
 .sidebar-pane headerbar {
-  background-color: transparent !important;
+  background-color: transparent;
 }
 window.background .sidebar-pane toolbarview > .top-bar,
 window.background .sidebar-pane toolbarview > .top-bar.raised,
@@ -125,10 +125,10 @@ window.background .sidebar-pane toolbarview > .top-bar.raised:backdrop,
 window.background .sidebar-pane toolbarview > .bottom-bar,
 window.background .sidebar-pane toolbarview > .bottom-bar.raised,
 window.background .sidebar-pane toolbarview > .bottom-bar.raised:backdrop {
-  background-color: transparent !important;
-  background-image: none !important;
-  box-shadow: none !important;
-  border-bottom: none !important;
+  background-color: transparent;
+  background-image: none;
+  box-shadow: none;
+  border-bottom: none;
 }
 
 /* Sidebar glass calibrated to match the GNOME top bar over the same dynamic
@@ -136,7 +136,7 @@ window.background .sidebar-pane toolbarview > .bottom-bar.raised:backdrop {
    Zen Personal and Nautilus sidebars. */
 .sidebar-pane,
 .sidebar-pane:backdrop {
-  background-color: rgba(20, 20, 23, 0.73);
+  background-color: rgba(40, 40, 44, 0.73);
   --border-color: color-mix(in srgb, var(--sidebar-fg-color, currentColor) 10%, transparent);
 }
 
@@ -189,20 +189,10 @@ placessidebar list > separator {
     border-color: color-mix(in srgb, var(--sidebar-fg-color, currentColor) 14%, transparent);
   }
 }
-
-/* Paint sidebar glyphs in the GNOME primary/accent color */
-.sidebar-pane .navigation-sidebar row image,
-.sidebar-pane placessidebar row image,
-.navigation-sidebar row image,
-placessidebar row image,
-placessidebar row image.sidebar-icon {
-  color: var(--accent-bg-color, #3584e4) !important;
-}
-
 /* Remove any remaining libadwaita/adw-gtk3 titlebar divider shadows. */
 window.background .titlebar,
 window.background .titlebar:backdrop {
-  background-image: none !important;
-  box-shadow: none !important;
-  border-bottom: none !important;
+  background-image: none;
+  box-shadow: none;
+  border-bottom: none;
 }

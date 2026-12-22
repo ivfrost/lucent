@@ -1,8 +1,7 @@
 diff --git a/components/applications/index.js b/components/applications/index.js
-index 1194fb0..5bf2a88 100644
 --- a/components/applications/index.js
 +++ b/components/applications/index.js
-@@ -63,7 +63,7 @@ export const ApplicationsBlur = class ApplicationsBlur {
+@@ -63,7 +63,7 @@
              global.display,
              'window-entered-monitor',
              (_display, _monitor, meta_window) => {
@@ -11,19 +10,74 @@ index 1194fb0..5bf2a88 100644
                      this.update_size(meta_window);
              }
          );
-@@ -129,6 +129,11 @@ export const ApplicationsBlur = class ApplicationsBlur {
+@@ -129,6 +129,66 @@
          );
      }
  
-+    /// Honour Blur my Shell's static/dynamic pipeline choice for every app.
++    /// Use static wallpaper-only blur when a window covers the work area, and
++    /// keep dynamic backdrop blur for floating windows.
 +    uses_static_blur(meta_window) {
-+        return this.settings.applications.STATIC_BLUR;
++        return this.settings.applications.STATIC_BLUR
++            || (meta_window.maximized_horizontally && meta_window.maximized_vertically)
++            || meta_window.fullscreen;
++    }
++
++    static_pipeline_id() {
++        const id = get_pipeline_id(this.settings.applications);
++        const manager = global.blur_my_shell?._pipelines_manager;
++        if (manager && Object.hasOwn(manager.pipelines, id + '_blur'))
++            return id + '_blur';
++        return id;
++    }
++
++    /// Rebuild the blur actor when the window switches between dynamic and
++    /// static blur (maximize/fullscreen transitions).
++    update_blur_mode(meta_window) {
++        if (!meta_window.blur_actor || meta_window._lucent_static_blur === undefined)
++            return;
++        const wantStatic = this.uses_static_blur(meta_window);
++        if (Boolean(meta_window._lucent_static_blur) === Boolean(wantStatic))
++            return;
++        this.remove_blur(meta_window);
++        this.check_blur(meta_window);
++    }
++
++    apply_window_tint(meta_window) {
++        const blur_actor = meta_window.blur_actor;
++        if (!blur_actor)
++            return;
++        let tint = global.lucent_tint_provider?.get_window_tint?.(
++            meta_window, Boolean(meta_window._lucent_static_blur)
++        ) ?? null;
++        if (!tint) {
++            const baseId = get_pipeline_id(this.settings.applications);
++            const pipeline = global.blur_my_shell?._pipelines_manager?.pipelines?.[baseId];
++            const color = pipeline?.effects?.find(effect => effect.type === 'color')?.params?.color;
++            if (color)
++                tint = [...color];
++        }
++        meta_window._lucent_tint = tint;
++        if (meta_window._lucent_static_blur) {
++            if (typeof blur_actor.setTint === 'function')
++                blur_actor.setTint(tint);
++        } else if (meta_window.bg_manager?._bms_pipeline?.set_tint_color) {
++            meta_window.bg_manager._bms_pipeline.set_tint_color(tint);
++        }
++    }
++
++    refresh_window_tint(meta_window) {
++        if (meta_window?.blur_actor)
++            this.apply_window_tint(meta_window);
++    }
++
++    refresh_all_window_tints() {
++        this.meta_windows.forEach(meta_window => this.refresh_window_tint(meta_window));
 +    }
 +
      /// Iterate through all existing windows and add blur as needed.
      update_all_windows() {
          this.rules.update();
-@@ -201,7 +206,7 @@ export const ApplicationsBlur = class ApplicationsBlur {
+@@ -201,7 +261,7 @@
              () => this.update_size(meta_window)
          );
  
@@ -32,7 +86,26 @@ index 1194fb0..5bf2a88 100644
              this.connect_blur_signal(
                  meta_window,
                  meta_window,
-@@ -265,7 +270,7 @@ export const ApplicationsBlur = class ApplicationsBlur {
+@@ -249,13 +309,17 @@
+             meta_window,
+             meta_window,
+             ['notify::maximized-horizontally', 'notify::maximized-vertically'],
+-            () => this.update_corner_radius(meta_window)
++            () => {
++                this.update_blur_mode(meta_window);
++                this.update_corner_radius(meta_window);
++            }
+         );
+         this.connect_blur_signal(
+             meta_window,
+             meta_window,
+             'notify::fullscreen',
+             () => {
++                this.update_blur_mode(meta_window);
+                 this.update_corner_radius(meta_window);
+                 this.reconcile_window_visibility(meta_window);
+             }
+@@ -265,7 +329,7 @@
              window_actor,
              'child-added',
              () => {
@@ -41,7 +114,7 @@ index 1194fb0..5bf2a88 100644
                      && meta_window.get_client_type() === Meta.WindowClientType.X11)
                      window_actor.set_child_below_sibling(meta_window.blur_actor, null);
                  this.reconcile_window_visibility(meta_window);
-@@ -295,7 +300,7 @@ export const ApplicationsBlur = class ApplicationsBlur {
+@@ -295,7 +359,7 @@
      update_size(meta_window) {
          const blur_actor = meta_window.blur_actor;
  
@@ -50,16 +123,40 @@ index 1194fb0..5bf2a88 100644
              const window_monitor_index = meta_window.get_monitor();
              const monitor = Main.layoutManager.monitors[window_monitor_index];
              if (!monitor)
-@@ -338,7 +343,7 @@ export const ApplicationsBlur = class ApplicationsBlur {
+@@ -337,12 +401,13 @@
+             return;
  
          let blur_actor;
++        const use_static = this.uses_static_blur(meta_window);
  
 -        if (this.settings.applications.STATIC_BLUR) {
-+        if (this.uses_static_blur(meta_window)) {
++        if (use_static) {
              blur_actor = new StaticBlur({
                  name: BLUR_ACTOR_NAME,
                  monitorIndex: meta_window.get_monitor(),
-@@ -394,7 +399,7 @@ export const ApplicationsBlur = class ApplicationsBlur {
+-                pipelineId: get_pipeline_id(this.settings.applications),
++                pipelineId: this.static_pipeline_id(),
+                 getRadius: () => this.settings.applications.CORNER_RADIUS,
+                 getCorners: () => this.settings.applications.ROUNDED_CORNERS,
+             });
+@@ -363,6 +428,8 @@
+         }
+ 
+         meta_window.blur_actor = blur_actor;
++        meta_window._lucent_static_blur = use_static;
++        this.apply_window_tint(meta_window);
+         this.connect_blur_signals(meta_window, window_actor);
+ 
+         if (!this.settings.applications.BLUR_ON_OVERVIEW && Main.overview.visible)
+@@ -381,6 +448,7 @@
+         this.meta_windows.forEach(tracked_window =>
+             this.reconcile_window_visibility(tracked_window)
+         );
++        this.refresh_window_tint(meta_window);
+     }
+ 
+     /// Update the corner radius based on window state (0 for maximized/fullscreen)
+@@ -394,7 +462,7 @@
  
          let use_0_radius = !this.settings.applications.CORNER_WHEN_MAXIMIZED && (is_maximized || is_fullscreen);
  
@@ -68,20 +165,33 @@ index 1194fb0..5bf2a88 100644
              meta_window.blur_actor.updateCorners();
              meta_window.blur_actor.setStraightCorners(use_0_radius);
          } else {
-@@ -467,7 +472,7 @@ export const ApplicationsBlur = class ApplicationsBlur {
+@@ -467,10 +535,11 @@
              if (!meta_window.blur_actor)
                  return;
  
 -            if (this.settings.applications.STATIC_BLUR)
+-                meta_window.blur_actor.setPipeline(pipeline_id);
 +            if (this.uses_static_blur(meta_window))
-                 meta_window.blur_actor.setPipeline(pipeline_id);
++                meta_window.blur_actor.setPipeline(this.static_pipeline_id());
              else
                  meta_window.bg_manager._bms_pipeline.change_pipeline_to(pipeline_id);
++            this.apply_window_tint(meta_window);
+             this.update_corner_radius(meta_window);
+         });
+         this.menus.update_pipeline();
+@@ -501,6 +570,8 @@
+         // the blur actor presence is how we know whether the window is blurred or not
+         delete meta_window.blur_actor;
+         delete meta_window.bg_manager;
++        delete meta_window._lucent_static_blur;
++        delete meta_window._lucent_tint;
+     }
+ 
+     /// Kinda the same as `remove_blur`, but better: it also untracks the window.
 diff --git a/components/dock/dock_surface.js b/components/dock/dock_surface.js
-index d8da095..972c2c2 100644
 --- a/components/dock/dock_surface.js
 +++ b/components/dock/dock_surface.js
-@@ -42,6 +42,7 @@ export class DockSurface {
+@@ -42,6 +42,7 @@
          this.connections = new Connections();
          this.update_id = 0;
          this.cached_parent = null;
@@ -89,7 +199,7 @@ index d8da095..972c2c2 100644
  
          const schedule_update = () => this.schedule_update();
          this.connections.connect(this.dash, GEOMETRY_SIGNALS, schedule_update);
-@@ -141,7 +142,10 @@ export class DockSurface {
+@@ -141,7 +142,10 @@
      // IMPORTANT: do never call this in a mutable `this.dash_blur.dashes.forEach`
      remove_dash_blur() {
          this.connections.disconnect_all();
@@ -101,7 +211,7 @@ index d8da095..972c2c2 100644
          this.destroy_dash();
          this.dash_blur.dashes.splice(this.dash_blur.dashes.indexOf(this), 1);
      }
-@@ -153,6 +157,7 @@ export class DockSurface {
+@@ -153,6 +157,7 @@
  
      override_style() {
          this.remove_style_classes();
@@ -109,7 +219,7 @@ index d8da095..972c2c2 100644
  
          const style_index = get_component_style(
              this.settings.dash_to_dock.STYLE_DASH_TO_DOCK,
-@@ -169,6 +174,11 @@ export class DockSurface {
+@@ -169,6 +174,11 @@
      }
  
      remove_style() {
@@ -122,10 +232,9 @@ index d8da095..972c2c2 100644
          this.refresh_dock_theme();
      }
 diff --git a/components/panel/index.js b/components/panel/index.js
-index 2beae98..a9f0ad8 100644
 --- a/components/panel/index.js
 +++ b/components/panel/index.js
-@@ -45,6 +45,7 @@ export const PanelBlur = class PanelBlur {
+@@ -45,6 +45,7 @@
          this.enabled = false;
          this._in_overview = false;
          this.hidetopbar_active = false;
@@ -133,7 +242,7 @@ index 2beae98..a9f0ad8 100644
      }
  
      enable() {
-@@ -99,6 +100,24 @@ export const PanelBlur = class PanelBlur {
+@@ -99,6 +100,24 @@
                  this.update_pipeline();
              this.update_visibility();
          });
@@ -158,7 +267,7 @@ index 2beae98..a9f0ad8 100644
      }
  
      reset() {
-@@ -172,6 +191,7 @@ export const PanelBlur = class PanelBlur {
+@@ -172,6 +191,7 @@
              should_override: true,
          };
          this.actors_list.push(actors);
@@ -166,7 +275,7 @@ index 2beae98..a9f0ad8 100644
  
          this.connect_actor_signals(actors,
              panel,
-@@ -542,10 +562,36 @@ export const PanelBlur = class PanelBlur {
+@@ -542,10 +562,36 @@
          else
              style = null;
  
@@ -203,7 +312,7 @@ index 2beae98..a9f0ad8 100644
      panel_hide_blur_dynamically() {
          if (blurs_on_proximity(this.settings))
              this.hide();
-@@ -655,6 +701,10 @@ export const PanelBlur = class PanelBlur {
+@@ -655,6 +701,10 @@
  
          this.discovery.disable();
          this.clear_visibility_update();
@@ -215,10 +324,9 @@ index 2beae98..a9f0ad8 100644
          this._dirty = true;
  
 diff --git a/extension.js b/extension.js
-index 556d290..4803fb3 100644
 --- a/extension.js
 +++ b/extension.js
-@@ -180,9 +180,9 @@ export default class BlurMyShell extends Extension {
+@@ -180,9 +180,9 @@
              }
          );
  
@@ -230,11 +338,80 @@ index 556d290..4803fb3 100644
      }
  
      /// Disables the components related to the user session (everything except lockscreen blur and
+diff --git a/pipelines/pipeline.js b/pipelines/pipeline.js
+--- a/pipelines/pipeline.js
++++ b/pipelines/pipeline.js
+@@ -28,6 +28,7 @@
+         this.effects = [];
+         this.on_effect_updated = options.on_effect_updated ?? (() => {});
+         this.blur_input = options.blur_input ?? null;
++        this.tint_color = options.tint_color ?? null;
+         // the effects before it are left out, for an actor that shows them already
+         this.first_effect = 0;
+         this.actor = null;
+@@ -192,7 +193,10 @@
+         if (!this.actor)
+             return;
+ 
++        let has_base_color = false;
+         pipeline.effects.slice(this.first_effect).forEach(effect => {
++            if (effect.type === 'color')
++                has_base_color = true;
+             if (effect.type === 'pixelize')
+                 this.build_pixelize_effect(effect);
+             else if (effect.type === 'refraction')
+@@ -202,7 +206,13 @@
+             else
+                 this._warn(`could not add effect to actor, effect "${effect.type}" not found`);
+         });
++        if (this.tint_color && !has_base_color) {
++            const effect = this.effects_manager.new_color_effect({ color: this.tint_color });
++            effect._lucent_tint = true;
++            this.setup_effect(effect, { type: 'color', id: '__lucent_tint', params: {} }, { color: this.tint_color });
++        }
+         this.effects.reverse();
++        this.apply_tint_color();
+ 
+         this.effects.forEach(effect => {
+             this.actor.add_effect(effect);
+@@ -211,6 +221,33 @@
+         this.link_blur();
+     }
+ 
++    apply_tint_color() {
++        if (!this.tint_color)
++            return;
++        const effect = this.effects.find(effect => effect._lucent_tint)
++            ?? this.effects.find(effect => effect._bms_effect_type === 'color');
++        if (!effect)
++            return;
++        if (!effect._lucent_original_color)
++            effect._lucent_original_color = [...(effect._bms_effect_params?.color ?? effect.color)];
++        effect.color = this.tint_color;
++        uniforms.mark_dirty(effect);
++        this.on_effect_updated();
++    }
++
++    set_tint_color(color) {
++        this.tint_color = color ? [...color] : null;
++        const effect = this.effects.find(effect => effect._lucent_tint)
++            ?? this.effects.find(effect => effect._bms_effect_type === 'color');
++        if (effect) {
++            effect.color = this.tint_color ?? effect._lucent_original_color ?? [0, 0, 0, 0];
++            uniforms.mark_dirty(effect);
++            this.on_effect_updated();
++        } else if (this.tint_color) {
++            this.update_effects_from_pipeline(this.pipelines_manager.get_pipeline(this.pipeline_id));
++        }
++    }
++
+     /// The blur reads the backdrop given as input directly when it is drawn first, and draws the
+     /// per-pixel effects that follow it in its own last pass.
+     link_blur() {
 diff --git a/render/backdrop/capture.js b/render/backdrop/capture.js
-index 02be6ed..9316f2b 100644
 --- a/render/backdrop/capture.js
 +++ b/render/backdrop/capture.js
-@@ -331,6 +331,13 @@ export const BackdropCaptureEffect = GObject.registerClass({
+@@ -331,6 +331,13 @@
  
      vfunc_paint_node(node, paintContext) {
          const actor = this.get_actor();
@@ -249,10 +426,9 @@ index 02be6ed..9316f2b 100644
          if (!sourceFramebuffer) {
              // like a screenshot taken while another extension copies the surface every frame
 diff --git a/render/backdrop/output.js b/render/backdrop/output.js
-index 6cab970..c86c299 100644
 --- a/render/backdrop/output.js
 +++ b/render/backdrop/output.js
-@@ -16,6 +16,8 @@ export const BackdropOutputEffect = GObject.registerClass({
+@@ -16,6 +16,8 @@
  
      vfunc_paint_node(node, _paintContext, _flags) {
          const actor = this.get_actor();
@@ -261,11 +437,68 @@ index 6cab970..c86c299 100644
          const opacity = actor.get_paint_opacity() / 255;
          const targets = this.capture.outputTargets();
  
+diff --git a/render/dynamic_surface.js b/render/dynamic_surface.js
+--- a/render/dynamic_surface.js
++++ b/render/dynamic_surface.js
+@@ -15,6 +15,7 @@
+         this.getCorners = options.get_corners;
+         this.straightCorners = false;
+         this.opacityFactor = 1;
++        this.tintColor = options.tint_color ?? null;
+         this.actor = null;
+         this.contentActor = null;
+         this.captureEffect = null;
+@@ -95,6 +96,7 @@
+             {
+                 on_effect_updated: () => this.set_opacity_factor(this.opacityFactor, true),
+                 blur_input: this.captureEffect,
++                tint_color: this.tintColor,
+             }
+         );
+         this.pipelineId = this.pipeline.pipeline_id;
+@@ -149,6 +151,11 @@
+         return this.pipeline?.effects ?? [];
+     }
+ 
++    set_tint_color(color) {
++        this.tintColor = color ? [...color] : null;
++        this.pipeline?.set_tint_color(this.tintColor);
++    }
++
+     change_pipeline_to(pipelineId) {
+         this.disconnectPipelineChanged();
+         this.pipeline?.change_pipeline_to(pipelineId);
 diff --git a/render/static_blur/static_blur.js b/render/static_blur/static_blur.js
-index 2eac687..1957e9f 100644
 --- a/render/static_blur/static_blur.js
 +++ b/render/static_blur/static_blur.js
-@@ -130,6 +130,13 @@ export const StaticBlur = GObject.registerClass({
+@@ -45,11 +45,17 @@
+ const SHARED_DECLARATIONS = `
+ uniform float view_width;
+ uniform float view_height;
++uniform float tint_r;
++uniform float tint_g;
++uniform float tint_b;
++uniform float tint_a;
+ ${ROUNDED_MASK_SOURCE}
+ `;
+ 
+ const SHARED_CODE = `
+-cogl_color_out = texture2D(cogl_sampler0, cogl_tex_coord_in[0].xy) * cogl_color_in.a;
++vec4 lucent_color = texture2D(cogl_sampler0, cogl_tex_coord_in[0].xy) * cogl_color_in.a;
++lucent_color.rgb = mix(lucent_color.rgb, vec3(tint_r, tint_g, tint_b) * lucent_color.a, tint_a);
++cogl_color_out = lucent_color;
+ if (corner_radius > 0.0)
+     cogl_color_out *= corner_coverage(cogl_tex_coord_in[0].xy * vec2(view_width, view_height));
+ `;
+@@ -89,6 +95,7 @@
+         this.getRadius = getRadius;
+         this.getCorners = getCorners;
+         this.straightCorners = false;
++        this.tint = [0, 0, 0, 0];
+         this.background = null;
+         this.own = null;
+         this.pipelineUpdatedId = 0;
+@@ -130,6 +137,13 @@
          this.updateBackground(true);
      }
  
@@ -279,3 +512,38 @@ index 2eac687..1957e9f 100644
      /// The shared backgrounds are made anew for the new monitors. A monitor that is gone leaves
      /// nothing to show until the surface is moved to another one.
      updateMonitor() {
+@@ -248,6 +262,15 @@
+         this.queue_redraw();
+     }
+ 
++    setTint(tint) {
++        const value = tint ? [...tint] : [0, 0, 0, 0];
++        if (this.tint.every((v, i) => v === value[i]))
++            return;
++        this.tint = value;
++        this.appliedUniforms = null;
++        this.queue_redraw();
++    }
++
+     vfunc_paint_node(node, paintContext) {
+         const target = this.background?.capture.target;
+         if (!target)
+@@ -297,6 +320,7 @@
+             radius, cornersTop, cornersBottom,
+             clipX, clipY, clipWidth, clipHeight, this.width, this.height,
+             framebuffer?.get_viewport_width(), framebuffer?.get_viewport_height(),
++            this.tint[0], this.tint[1], this.tint[2], this.tint[3],
+         ];
+         if (this.appliedUniforms?.every((value, index) => value === uniforms[index]))
+             return;
+@@ -311,6 +335,10 @@
+         setFloat(pipeline, 'mask_height', clipHeight);
+         setFloat(pipeline, 'view_width', this.width);
+         setFloat(pipeline, 'view_height', this.height);
++        setFloat(pipeline, 'tint_r', this.tint[0]);
++        setFloat(pipeline, 'tint_g', this.tint[1]);
++        setFloat(pipeline, 'tint_b', this.tint[2]);
++        setFloat(pipeline, 'tint_a', this.tint[3]);
+         if (framebuffer) {
+             setFloat(pipeline, 'bms_viewport_width', framebuffer.get_viewport_width());
+             setFloat(pipeline, 'bms_viewport_height', framebuffer.get_viewport_height());

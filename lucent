@@ -99,7 +99,7 @@ root = Path(sys.argv[1])
 mode = sys.argv[2]
 asset = root / 'gtk/adwaita-sidebar.css'
 start, end = "/* lucent:adwaita:start */", "/* lucent:adwaita:end */"
-needle = re.compile(rb"AdwToolbarView|AdwHeaderBar|AdwApplicationWindow|AdwNavigationSplitView|AdwOverlaySplitView|sidebar-pane|navigation-sidebar")
+needle = re.compile(rb"AdwToolbarView|AdwHeaderBar|AdwApplicationWindow|AdwNavigationSplitView|AdwOverlaySplitView|adw_overlay_split_view|adw_navigation_split_view|adw_toolbar_view|sidebar-pane|navigation-sidebar")
 
 def uses_sidebar(files):
     for sub in ("bin", "libexec"):
@@ -160,6 +160,41 @@ window.background > toolbarview > .bottom-bar headerbar:backdrop {
 }
 """
 
+planify_extra = """
+/* Planify paints its own inner sidebar surface and renders the main sidebar
+   headerbar inside the split-view sidebar pane. Keep the root stack and inner
+   sidebar clear so the pane glass shows the blurred backdrop, and strengthen
+   light-mode chip contrast. */
+window.background > * {
+  background-color: transparent;
+}
+.sidebar {
+  background: transparent;
+  background-color: transparent;
+  background-image: none;
+}
+window.background .sidebar-pane toolbarview > .top-bar,
+window.background .sidebar-pane toolbarview > .top-bar.raised,
+window.background .sidebar-pane toolbarview > .top-bar.raised:backdrop,
+window.background .sidebar-pane headerbar,
+window.background .sidebar-pane headerbar:backdrop {
+  background-color: transparent;
+  background-image: none;
+  box-shadow: none;
+  border-bottom: none;
+}
+.filter-pane-child,
+.filter-pane-child label {
+  font-weight: 600;
+}
+@media (prefers-color-scheme: light) {
+  .filter-pane-child {
+    background-color: color-mix(in srgb, @colorAccent 20%, transparent);
+    color: color-mix(in srgb, @colorAccent 45%, black);
+  }
+}
+"""
+
 matched = []
 if mode == "on":
     for base in (Path("/var/lib/flatpak/app"), Path.home() / ".local/share/flatpak/app"):
@@ -172,7 +207,11 @@ if mode == "on":
                     matched.append(appdir.name)
     body = asset.read_text().rstrip()
     for app in sorted(set(matched)):
-        extra = gradia_extra if app == "be.alexandervanhee.gradia" else ""
+        extra = ""
+        if app == "be.alexandervanhee.gradia":
+            extra = gradia_extra
+        elif app == "io.github.alainm23.planify":
+            extra = planify_extra
         write_block(Path.home() / ".var/app" / app / "config/gtk-4.0/gtk.css", body + ("\n\n" + extra if extra else ""))
 else:
     for path in (Path.home() / ".var/app").glob("*/config/gtk-4.0/gtk.css"):
@@ -319,7 +358,7 @@ PY
 
 install_extension() {
     mkdir -p "$EXT_DIR"
-    cp "$ROOT"/extension/{metadata.json,extension.js,stylesheet.css,stylesheet-dark.css,stylesheet-light.css} "$EXT_DIR/"
+    cp "$ROOT"/extension/{metadata.json,extension.js,window-tint.js,stylesheet.css,stylesheet-dark.css,stylesheet-light.css} "$EXT_DIR/"
     mkdir -p "$STATE_DIR"
     printf 'on\n' > "$STATE_DIR/mode"
 

@@ -18,8 +18,8 @@
 :root { --zen-sidebar-themed-icon-fill: var(--toolbox-textcolor) !important; }
 :root #zen-browser-background,
 :root #zen-toolbar-background {
-  --zen-main-browser-background: light-dark(rgba(250, 250, 251, 0.37), rgba(20, 20, 23, 0.73)) !important;
-  --zen-main-browser-background-toolbar: light-dark(rgba(250, 250, 251, 0.37), rgba(20, 20, 23, 0.73)) !important;
+  --zen-main-browser-background: light-dark(rgba(250, 250, 251, 0.37), rgba(40, 40, 44, 0.73)) !important;
+  --zen-main-browser-background-toolbar: light-dark(rgba(250, 250, 251, 0.37), rgba(40, 40, 44, 0.73)) !important;
   --zen-background-opacity: 1 !important;
 }
 @media (prefers-color-scheme: light) {

@@ -44,7 +44,7 @@ window.background .content-pane toolbarview > .top-bar.raised:backdrop,
 window.background .content-pane toolbarview > .bottom-bar,
 window.background .content-pane toolbarview > .bottom-bar.raised,
 window.background .content-pane toolbarview > .bottom-bar.raised:backdrop {
-  background-image: none !important;
-  box-shadow: none !important;
-  border-bottom: none !important;
+  background-image: none;
+  box-shadow: none;
+  border-bottom: none;
 }
