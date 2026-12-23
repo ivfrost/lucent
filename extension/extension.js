@@ -64,22 +64,24 @@ export default class GnomeStyleExtension extends Extension {
         this._activities = null;
         this._origActivitiesToggleAction = null;
         this._origActivitiesClickGesture = null;
-        this._dockBlurTargets = new Map();
-        this._dockBlurScanId = 0;
         this._tintManager = null;
+        this._vpnIndicator = null;
+        this._vpnVisibleId = 0;
+        this._vpnRetryId = 0;
+        this._vpnRetries = 0;
 
         if (Main.sessionMode.currentMode === 'gdm') {
             this._syncGdmThemeMode();
             this._enableGdmBackgroundBlur();
         } else {
             this._setupWorkspaceSwitcher();
-            if (this._styleMode() === 'on')
-                this._setupDockBlur();
             this._tintManager = new WindowTintManager(this);
             this._tintManager.enable();
             global.lucent_tint_provider = this._tintManager;
             this._tintManager.refreshAll();
         }
+
+        this._hideVpnIndicator();
 
         if (!this._panel || !this._grid)
             return;
@@ -108,6 +110,7 @@ export default class GnomeStyleExtension extends Extension {
         }
         this._tintManager?.destroy();
         this._tintManager = null;
+        this._restoreVpnIndicator();
         this._disableGdmBackgroundBlur();
         if (this._activities) {
             if (this._origActivitiesClickGesture &&
@@ -136,9 +139,54 @@ export default class GnomeStyleExtension extends Extension {
             }
         });
         this._connections = [];
-        this._disableDockBlur();
         this._grid = null;
         this._panel = null;
+    }
+
+    // Keep the VPN badge out of the top bar while leaving the VPN toggle and
+    // its menu icon intact. The indicator is driven by a GObject binding, so
+    // re-hide it whenever the VPN toggle updates its visibility.
+    _hideVpnIndicator() {
+        const network = this._panel?._network ?? Main.panel.statusArea.quickSettings?._network;
+        const indicator = network?._vpnIndicator;
+        if (!indicator) {
+            if (this._vpnRetries < 10 && !this._vpnRetryId) {
+                this._vpnRetries++;
+                this._vpnRetryId = GLib.timeout_add(GLib.PRIORITY_DEFAULT, 500, () => {
+                    this._vpnRetryId = 0;
+                    this._hideVpnIndicator();
+                    return GLib.SOURCE_REMOVE;
+                });
+            }
+            return;
+        }
+        this._vpnIndicator = indicator;
+        indicator.visible = false;
+        this._vpnVisibleId = indicator.connect('notify::visible', () => {
+            if (indicator.visible)
+                indicator.visible = false;
+        });
+    }
+
+    _restoreVpnIndicator() {
+        if (this._vpnRetryId) {
+            GLib.source_remove(this._vpnRetryId);
+            this._vpnRetryId = 0;
+        }
+        if (this._vpnIndicator) {
+            if (this._vpnVisibleId) {
+                try {
+                    this._vpnIndicator.disconnect(this._vpnVisibleId);
+                } catch (_e) {
+                    // indicator already destroyed
+                }
+            }
+            const network = this._panel?._network ?? Main.panel.statusArea.quickSettings?._network;
+            this._vpnIndicator.visible = Boolean(network?._vpnToggle?.checked);
+            this._vpnIndicator = null;
+        }
+        this._vpnVisibleId = 0;
+        this._vpnRetries = 0;
     }
 
     _gdmThemeMode() {
@@ -297,110 +345,6 @@ export default class GnomeStyleExtension extends Extension {
     _setupWorkspaceSwitcher() {
         // Keep GNOME's stock click handling so clicking the workspace
         // switcher opens the overview.
-    }
-
-    _styleMode() {
-        const stateDir = GLib.getenv('XDG_STATE_HOME') ??
-            GLib.build_filenamev([GLib.get_home_dir(), '.local', 'state']);
-        const path = GLib.build_filenamev([stateDir, 'lucent', 'mode']);
-        try {
-            const [ok, contents] = GLib.file_get_contents(path);
-            if (!ok)
-                return '';
-            return new TextDecoder().decode(contents).trim();
-        } catch (_e) {
-            return '';
-        }
-    }
-
-    _setupDockBlur() {
-        this._applyDockBlur();
-        const queue = () => {
-            if (this._dockBlurScanId)
-                return;
-            this._dockBlurScanId = GLib.timeout_add(GLib.PRIORITY_DEFAULT, 150, () => {
-                this._dockBlurScanId = 0;
-                this._applyDockBlur();
-                return GLib.SOURCE_REMOVE;
-            });
-        };
-        this._connections.push(
-            [Main.uiGroup, Main.uiGroup.connect('child-added', queue)],
-            [Main.uiGroup, Main.uiGroup.connect('child-removed', queue)],
-            [Main.extensionManager,
-                Main.extensionManager.connect('extension-state-changed', queue)],
-        );
-        const themeContext = St.ThemeContext.get_for_stage(global.stage);
-        this._connections.push(
-            [themeContext, themeContext.connect('notify::scale-factor', queue)]
-        );
-    }
-
-    _findDockBackgrounds() {
-        const backgrounds = [];
-        for (const actor of Main.uiGroup.get_children()) {
-            if (actor.get_name?.() !== 'dashtodockContainer')
-                continue;
-            const dash = actor.dash ?? actor._box?.get_children?.()
-                .find(child => child?.get_name?.() === 'dash');
-            const background = dash?._background ?? null;
-            if (background)
-                backgrounds.push(background);
-        }
-        return backgrounds;
-    }
-
-    _applyDockBlur() {
-        const backgrounds = new Set(this._findDockBackgrounds());
-        for (const [actor, effect] of [...this._dockBlurTargets]) {
-            if (backgrounds.has(actor) && actor.get_stage())
-                continue;
-            try {
-                actor.remove_effect_by_name('lucent-dock-blur');
-            } catch (_e) {
-                try {
-                    actor.remove_effect(effect);
-                } catch (_e2) {
-                    // actor already destroyed
-                }
-            }
-            this._dockBlurTargets.delete(actor);
-        }
-
-        const scale = St.ThemeContext.get_for_stage(global.stage).scale_factor || 1;
-        for (const actor of backgrounds) {
-            let effect = this._dockBlurTargets.get(actor);
-            if (!effect) {
-                effect = new Shell.BlurEffect({name: 'lucent-dock-blur'});
-                effect.set_mode(Shell.BlurMode.BACKGROUND);
-                actor.add_effect_with_name('lucent-dock-blur', effect);
-                this._dockBlurTargets.set(actor, effect);
-            }
-            effect.set_brightness(0.85);
-            if (typeof effect.set_radius === 'function')
-                effect.set_radius(64 * scale);
-            else if (typeof effect.set_sigma === 'function')
-                effect.set_sigma(32 * scale);
-        }
-    }
-
-    _disableDockBlur() {
-        if (this._dockBlurScanId) {
-            GLib.source_remove(this._dockBlurScanId);
-            this._dockBlurScanId = 0;
-        }
-        for (const [actor, effect] of [...this._dockBlurTargets]) {
-            try {
-                actor.remove_effect_by_name('lucent-dock-blur');
-            } catch (_e) {
-                try {
-                    actor.remove_effect(effect);
-                } catch (_e2) {
-                    // actor already destroyed
-                }
-            }
-        }
-        this._dockBlurTargets.clear();
     }
 
     _connect(object, signal) {

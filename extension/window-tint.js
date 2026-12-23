@@ -35,10 +35,8 @@ export class WindowTintManager {
         this._monitors = [];
         this._timerIds = new Set();
         this._pollId = 0;
-        this._zenUuid = null;
-        this._zenKey = null;
-        this._zenColor = null;
         this._zenProfiles = [];
+        this._zenSignatures = new Map();
         this._zenWindowCache = new Map();
         this._adwaitaWindowCache = new Map();
         this._sampleQueue = new Set();
@@ -242,14 +240,20 @@ export class WindowTintManager {
         return isAdwaita;
     }
 
+    should_tint_window(window) {
+        if (this._isExcludedWindow(window))
+            return false;
+        return this._isZen(window) || this._isAdwaita(window);
+    }
+
     get_window_tint(window) {
         if (!window)
             return this._defaultTint();
         if (this._isZen(window)) {
-            if (!this._zenColor)
-                this._refreshZen(false);
-            if (this._zenColor)
-                return this._zenColor;
+            const entry = this._zenProfileForWindow(window);
+            const result = entry ? this._parseZenEntry(entry) : null;
+            if (result?.color)
+                return result.color;
             return this._defaultTint();
         }
         if (!this._isAdwaita(window))
@@ -308,6 +312,33 @@ export class WindowTintManager {
         if (global.lucent_tint_provider && global.lucent_tint_provider !== this)
             return;
         const panelWindow = this._panelReferenceWindow();
+        if (panelWindow && this._isZen(panelWindow)) {
+            const entry = this._zenProfileForWindow(panelWindow);
+            const result = entry ? this._parseZenEntry(entry) : null;
+            if (result?.color) {
+                const baseAlpha = result.color[3];
+                const alpha = result.alpha ?? baseAlpha;
+                const tintAlpha = Math.min(1, alpha + baseAlpha * (1 - alpha));
+                const tint = [result.color[0], result.color[1], result.color[2], tintAlpha];
+                const pipeline = this._isDark()
+                    ? 'pipeline_app_glass_blur'
+                    : 'pipeline_app_glass_light_blur';
+                global.blur_my_shell?._panel_blur?.set_tint?.(tint, pipeline);
+                return;
+            }
+        }
+        if (panelWindow && this._isAdwaita(panelWindow)) {
+            const base = this.get_window_tint(panelWindow);
+            const sidebarAlpha = 0.78;
+            const baseAlpha = base[3];
+            const tintAlpha = Math.min(1, sidebarAlpha + baseAlpha * (1 - sidebarAlpha));
+            const tint = [base[0], base[1], base[2], tintAlpha];
+            const pipeline = this._isDark()
+                ? 'pipeline_app_glass_blur'
+                : 'pipeline_app_glass_light_blur';
+            global.blur_my_shell?._panel_blur?.set_tint?.(tint, pipeline);
+            return;
+        }
         const tint = panelWindow
             ? this.get_window_tint(panelWindow)
             : null;
@@ -489,6 +520,24 @@ export class WindowTintManager {
     _discoverZenProfiles() {
         for (const root of ZEN_PROFILE_ROOTS) {
             const dir = Gio.File.new_for_path(GLib.build_filenamev([GLib.get_home_dir(), ...root.split('/')]));
+            const profileNames = new Map();
+            try {
+                const ini = dir.get_child('profiles.ini');
+                const [ok, bytes] = ini.load_contents(null);
+                if (ok) {
+                    const text = this._decoder.decode(bytes);
+                    for (const block of text.split(/^\[/m)) {
+                        if (!/^Profile\d+\]/m.test(block))
+                            continue;
+                        const name = block.match(/^Name=(.+)$/m)?.[1]?.trim();
+                        const path = block.match(/^Path=(.+)$/m)?.[1]?.trim();
+                        if (name && path)
+                            profileNames.set(path, name);
+                    }
+                }
+            } catch (_e) {
+                // Fall back to profile directory names.
+            }
             let children = [];
             try {
                 children = dir.enumerate_children('standard::name,standard::type', Gio.FileQueryInfoFlags.NONE, null);
@@ -509,6 +558,8 @@ export class WindowTintManager {
                     const css = profile.get_child('chrome').get_child('userChrome.css');
                     const entry = {
                         profile,
+                        name: profileNames.get(info.get_name()) ??
+                            this._zenGuessProfileName(info.get_name()),
                         prefs,
                         css,
                         prefsStamp: null,
@@ -563,77 +614,116 @@ export class WindowTintManager {
         }
     }
 
+    _zenGuessProfileName(dirName) {
+        const lower = dirName.toLowerCase();
+        if (lower.includes('.default'))
+            return 'default';
+        const dot = lower.lastIndexOf('.');
+        if (dot >= 0)
+            return lower.slice(dot + 1).replace(/\s*\(.*$/, '');
+        return lower;
+    }
+
+    _zenProfileForWindow(window) {
+        let name = 'default';
+        try {
+            const pid = window?.get_pid?.();
+            if (pid > 0) {
+                const [ok, contents] = GLib.file_get_contents(`/proc/${pid}/cmdline`);
+                if (ok) {
+                    const args = (this._decoder ?? new TextDecoder())
+                        .decode(contents).split('\0').filter(Boolean);
+                    for (let i = 0; i < args.length; i++) {
+                        const arg = args[i];
+                        if ((arg === '-P' || arg === '--profile') && i + 1 < args.length) {
+                            name = args[i + 1];
+                            break;
+                        }
+                        if (arg.startsWith('--profile=')) {
+                            name = arg.slice('--profile='.length);
+                            break;
+                        }
+                        if (arg.startsWith('-P') && arg.length > 2 && !arg.startsWith('--')) {
+                            name = arg.slice(2);
+                            break;
+                        }
+                    }
+                }
+            }
+        } catch (_e) {
+            // Default profile when the process command line cannot be read.
+        }
+        name = name.toLowerCase();
+        return this._zenProfiles.find(entry => (entry.name ?? '').toLowerCase() === name)
+            ?? this._zenProfiles.find(entry => (entry.name ?? '').toLowerCase() === 'default')
+            ?? this._zenProfiles[0]
+            ?? null;
+    }
+
+    _parseZenEntry(entry) {
+        if (!entry)
+            return {uuid: null, color: null, alpha: null, signature: ''};
+        const stamp = this._fileStamp(entry.prefs);
+        if (stamp !== entry.prefsStamp) {
+            entry.prefsStamp = stamp;
+            entry.prefsActive = null;
+            try {
+                const text = this._decoder.decode(entry.prefs.load_contents(null)[1]);
+                const matches = [...text.matchAll(/user_pref\("zen\.workspaces\.active",\s*"\{?([^"}]+)\}?"\)/g)];
+                if (matches.length)
+                    entry.prefsActive = matches[matches.length - 1][1];
+            } catch (_e) {
+                // Ignore transient prefs.js writes.
+            }
+        }
+        const activeUuid = entry.prefsActive ?? null;
+        let color = null;
+        let alpha = null;
+        if (activeUuid) {
+            try {
+                const cssStamp = this._fileStamp(entry.css);
+                if (cssStamp !== entry.cssStamp) {
+                    entry.cssStamp = cssStamp;
+                    entry.cssText = this._decoder.decode(entry.css.load_contents(null)[1]);
+                }
+                const css = entry.cssText ?? '';
+                const escaped = activeUuid.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+                const re = new RegExp(
+                    `zen-workspace-id="\\{${escaped}\\}"[\\s\\S]{0,500}?--zen-main-browser-background:\\s*light-dark\\(rgba\\(([^)]+)\\),\\s*rgba\\(([^)]+)\\)\\)`
+                );
+                const match = css.match(re);
+                if (match) {
+                    const light = rgbaTupleFromString(match[1]);
+                    const dark = rgbaTupleFromString(match[2]);
+                    const chosen = this._isDark() ? dark : light;
+                    if (chosen) {
+                        color = [chosen[0], chosen[1], chosen[2], this._isDark() ? 0.45 : 0.40];
+                        alpha = chosen[3];
+                    }
+                }
+            } catch (_e) {
+                color = null;
+                alpha = null;
+            }
+        }
+        const signature = `${activeUuid ?? ''}|${color ? color.join(',') : ''}|${alpha ?? ''}|${this._isDark()}`;
+        return {uuid: activeUuid, color, alpha, signature};
+    }
+
     _refreshZen(_force) {
         if (global.lucent_tint_provider && global.lucent_tint_provider !== this)
             return;
-        let activeUuid = null;
-        let activeProfile = null;
+        let changed = false;
         for (const entry of this._zenProfiles) {
-            const stamp = this._fileStamp(entry.prefs);
-            if (stamp !== entry.prefsStamp) {
-                entry.prefsStamp = stamp;
-                entry.prefsActive = null;
-                try {
-                    const text = this._decoder.decode(entry.prefs.load_contents(null)[1]);
-                    const matches = [...text.matchAll(/user_pref\("zen\.workspaces\.active",\s*"\{?([^"}]+)\}?"\)/g)];
-                    if (matches.length)
-                        entry.prefsActive = matches[matches.length - 1][1];
-                } catch (_e) {
-                    // Ignore transient prefs.js writes.
-                }
-            }
-            if (entry.prefsActive) {
-                activeUuid = entry.prefsActive;
-                activeProfile = entry;
-                break;
+            const result = this._parseZenEntry(entry);
+            const previous = this._zenSignatures.get(entry);
+            if (!previous || previous.signature !== result.signature) {
+                changed = true;
+                this._zenSignatures.set(entry, result);
             }
         }
-        if (!activeUuid || !activeProfile) {
-            if (this._zenUuid === null && this._zenKey === null && this._zenColor === null)
-                return;
-            this._zenUuid = null;
-            this._zenKey = null;
-            this._zenColor = null;
-            for (const window of this._windowIds.keys()) {
-                if (this._isZen(window))
-                    this._refreshWindow(window);
-            }
-            this._updatePanelTint();
+        if (!changed && !_force)
             return;
-        }
-        let color = null;
-        try {
-            const stamp = this._fileStamp(activeProfile.css);
-            if (stamp !== activeProfile.cssStamp) {
-                activeProfile.cssStamp = stamp;
-                activeProfile.cssText = this._decoder.decode(
-                    activeProfile.css.load_contents(null)[1]);
-            }
-            const css = activeProfile.cssText ?? '';
-            const escaped = activeUuid.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-            const re = new RegExp(
-                `zen-workspace-id="\\{${escaped}\\}"[\\s\\S]{0,500}?--zen-main-browser-background:\\s*light-dark\\(rgba\\(([^)]+)\\),\\s*rgba\\(([^)]+)\\)\\)`
-            );
-            const match = css.match(re);
-            if (match) {
-                const light = rgbaTupleFromString(match[1]);
-                const dark = rgbaTupleFromString(match[2]);
-                const chosen = this._isDark() ? dark : light;
-                if (chosen)
-                    color = [chosen[0], chosen[1], chosen[2], this._isDark() ? 0.45 : 0.40];
-            }
-        } catch (_e) {
-            color = null;
-        }
-        const key = `${activeUuid}:${this._isDark() ? 'dark' : 'light'}`;
-        const sameColor = color
-            ? Boolean(this._zenColor && color.every((v, i) => Math.abs(v - this._zenColor[i]) < 0.002))
-            : this._zenColor === null;
-        if (activeUuid === this._zenUuid && key === this._zenKey && sameColor)
-            return;
-        this._zenUuid = activeUuid;
-        this._zenKey = key;
-        this._zenColor = color;
         for (const window of this._windowIds.keys()) {
             if (this._isZen(window))
                 this._refreshWindow(window);

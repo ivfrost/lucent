@@ -335,9 +335,9 @@
 
 .lucent-gdm .popup-menu-content,
 .lucent-gdm .candidate-popup-content {
-    background-color: rgba(38, 38, 42, 0.72) !important;
+    background-color: #2e2e32 !important;
     border: 1px solid rgba(255, 255, 255, 0.06) !important;
-    box-shadow: 0 4px 16px 2px rgba(0, 0, 0, 0.20) !important;
+    box-shadow: 0 8px 24px 0 rgba(0, 0, 0, 0.20) !important;
 }
 .lucent-gdm .popup-menu-item {
     background-color: transparent !important;
@@ -679,6 +679,42 @@
 .bms-popup-background-dark .quick-toggle-menu-container .quick-toggle-menu,
 .bms-popup-surface-dark .quick-toggle-menu-container .quick-toggle-menu,
 .bms-popup-background-light .quick-toggle-menu-container .quick-toggle-menu,
-.bms-popup-surface-light .quick-toggle-menu-container .quick-toggle-menu {
+.bms-popup-surface-light .quick-toggle-menu-container .quick-toggle-menu,
+.message,
+.bms-popup-background-dark .message,
+.bms-popup-surface-dark .message,
+.bms-popup-background-light .message,
+.bms-popup-surface-light .message,
+.notification-banner,
+.bms-popup-background-dark .notification-banner,
+.bms-popup-surface-dark .notification-banner,
+.bms-popup-background-light .notification-banner,
+.bms-popup-surface-light .notification-banner
+{
     border: 1px solid rgba(255, 255, 255, 0.06) !important;
+}
+
+/* Notification cards: GNOME glass proportions with a macOS-style frosted card. */
+.notification-banner,
+.bms-popup-background-dark .notification-banner,
+.bms-popup-surface-dark .notification-banner,
+.bms-popup-background-light .notification-banner,
+.bms-popup-surface-light .notification-banner {
+    width: 28em !important;
+    margin: 6px !important;
+}
+.message,
+.bms-popup-background-dark .message,
+.bms-popup-surface-dark .message,
+.bms-popup-background-light .message,
+.bms-popup-surface-light .message,
+.notification-banner,
+.bms-popup-background-dark .notification-banner,
+.bms-popup-surface-dark .notification-banner,
+.bms-popup-background-light .notification-banner,
+.bms-popup-surface-light .notification-banner {
+    border-radius: 18px !important;
+    border: 1px solid rgba(255, 255, 255, 0.12) !important;
+    background-color: rgba(48, 48, 52, 0.14) !important;
+    box-shadow: 0 8px 24px 0 rgba(0, 0, 0, 0.28), 0 2px 6px 0 rgba(0, 0, 0, 0.16), inset 0 1px 0 0 rgba(255, 255, 255, 0.08) !important;
 }

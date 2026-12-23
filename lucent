@@ -534,8 +534,8 @@ window.window.solid-csd {
     background-color: transparent;
     background-image: none;
     --window-bg-color: transparent;
-    --headerbar-bg-color: rgba(40, 40, 44, 0.72);
-    --headerbar-backdrop-color: rgba(40, 40, 44, 0.72);
+    --headerbar-bg-color: rgba(46, 46, 50, 0.78);
+    --headerbar-backdrop-color: rgba(46, 46, 50, 0.78);
 }
 window.window windowhandle,
 window.window.csd windowhandle,
@@ -547,16 +547,16 @@ window.window.solid-csd windowhandle:backdrop {
     background-image: none;
 }
 
-/* Maximized and fullscreen terminals share the panel's static blur; keep the
-   titlebar clear so it matches the top bar. */
+/* Maximized and fullscreen terminals use the same sidebar glass over the
+   panel static blur so the titlebar matches the top bar. */
 window.window.maximized,
 window.window.csd.maximized,
 window.window.solid-csd.maximized,
 window.window.fullscreen,
 window.window.csd.fullscreen,
 window.window.solid-csd.fullscreen {
-    --headerbar-bg-color: transparent;
-    --headerbar-backdrop-color: transparent;
+    --headerbar-bg-color: rgba(46, 46, 50, 0.78);
+    --headerbar-backdrop-color: rgba(46, 46, 50, 0.78);
 }
 window.window.maximized headerbar,
 window.window.csd.maximized headerbar,

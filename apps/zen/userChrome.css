@@ -18,8 +18,8 @@
 :root { --zen-sidebar-themed-icon-fill: var(--toolbox-textcolor) !important; }
 :root #zen-browser-background,
 :root #zen-toolbar-background {
-  --zen-main-browser-background: light-dark(rgba(250, 250, 251, 0.55), rgba(40, 40, 44, 0.73)) !important;
-  --zen-main-browser-background-toolbar: light-dark(rgba(250, 250, 251, 0.55), rgba(40, 40, 44, 0.73)) !important;
+  --zen-main-browser-background: light-dark(rgba(235, 235, 237, 0.78), rgba(34, 34, 38, 0.73)) !important;
+  --zen-main-browser-background-toolbar: light-dark(rgba(235, 235, 237, 0.78), rgba(34, 34, 38, 0.73)) !important;
   --zen-background-opacity: 1 !important;
 }
 @media (prefers-color-scheme: light) {
@@ -38,15 +38,4 @@
 #browser:has(#urlbar[open][zen-floating-urlbar="true"]) #tabbrowser-tabpanels {
   scale: 1 !important;
   filter: none !important;
-}
-
-/* Maximized and fullscreen Zen windows share the panel's static blur; keep
-   the browser glass clear so the sidebar and toolbar match the top bar. */
-:root[sizemode="maximized"]:has(#zen-workspaces-button toolbarbutton[active="true"]) #zen-browser-background,
-:root[sizemode="maximized"]:has(#zen-workspaces-button toolbarbutton[active="true"]) #zen-toolbar-background,
-:root[sizemode="fullscreen"]:has(#zen-workspaces-button toolbarbutton[active="true"]) #zen-browser-background,
-:root[sizemode="fullscreen"]:has(#zen-workspaces-button toolbarbutton[active="true"]) #zen-toolbar-background {
-  --zen-main-browser-background: transparent !important;
-  --zen-main-browser-background-toolbar: transparent !important;
-  --zen-background-opacity: 1 !important;
 }

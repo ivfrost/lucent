@@ -131,12 +131,10 @@ window.background .sidebar-pane toolbarview > .bottom-bar.raised:backdrop {
   border-bottom: none;
 }
 
-/* Sidebar glass calibrated to match the GNOME top bar over the same dynamic
-   Blur my Shell backdrop when a window is maximized or fullscreen. Values match
-   Zen Personal and Nautilus sidebars. */
+/* Dark neutral sidebar glass over the Blur my Shell backdrop. */
 .sidebar-pane,
 .sidebar-pane:backdrop {
-  background-color: rgba(40, 40, 44, 0.73);
+  background-color: rgba(46, 46, 50, 0.78);
   --border-color: color-mix(in srgb, var(--sidebar-fg-color, currentColor) 10%, transparent);
 }
 
@@ -175,7 +173,7 @@ placessidebar list > separator {
 @media (prefers-color-scheme: light) {
   .sidebar-pane,
   .sidebar-pane:backdrop {
-    background-color: rgba(250, 250, 251, 0.55);
+    background-color: rgba(235, 235, 237, 0.78);
   }
   .sidebar-pane {
     --border-color: color-mix(in srgb, var(--sidebar-fg-color, currentColor) 14%, transparent);
@@ -228,12 +226,6 @@ window.background.fullscreen toolbarview > .bottom-bar.raised,
 window.background.fullscreen toolbarview > .bottom-bar.raised:backdrop {
   background-color: transparent;
 }
-window.background.maximized .sidebar-pane,
-window.background.maximized .sidebar-pane:backdrop,
-window.background.fullscreen .sidebar-pane,
-window.background.fullscreen .sidebar-pane:backdrop {
-  background-color: transparent;
-}
 window.background.maximized .content-pane toolbarview > .top-bar,
 window.background.maximized .content-pane toolbarview > .top-bar.raised,
 window.background.maximized .content-pane toolbarview > .top-bar.raised:backdrop,
@@ -241,4 +233,22 @@ window.background.fullscreen .content-pane toolbarview > .top-bar,
 window.background.fullscreen .content-pane toolbarview > .top-bar.raised,
 window.background.fullscreen .content-pane toolbarview > .top-bar.raised:backdrop {
   background-color: var(--window-bg-color);
+}
+
+/* Keep the sidebar edge readable over opaque content and dark glass. */
+window.background .sidebar-pane,
+window.nautilus-window .sidebar-pane {
+  box-shadow: inset -1px 0 0 rgba(255, 255, 255, 0.08);
+}
+@media (prefers-color-scheme: light) {
+  window.background .sidebar-pane,
+  window.nautilus-window .sidebar-pane {
+    box-shadow: inset -1px 0 0 rgba(34, 34, 38, 0.10);
+  }
+}
+
+/* Inactive windows: dim the chrome so the active window is clearly distinct. */
+window:backdrop headerbar,
+window:backdrop .sidebar-pane {
+  opacity: 0.78;
 }

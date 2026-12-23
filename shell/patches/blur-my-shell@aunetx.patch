@@ -10,7 +10,7 @@ diff --git a/components/applications/index.js b/components/applications/index.js
                      this.update_size(meta_window);
              }
          );
-@@ -129,6 +129,76 @@
+@@ -129,6 +129,81 @@
          );
      }
  
@@ -22,9 +22,14 @@ diff --git a/components/applications/index.js b/components/applications/index.js
 +            || meta_window.fullscreen;
 +    }
 +
-+    static_pipeline_id() {
++    static_pipeline_id(meta_window = null) {
 +        const manager = global.blur_my_shell?._pipelines_manager;
 +        try {
++            if (global.lucent_tint_provider?.should_tint_window?.(meta_window)) {
++                const app_id = get_pipeline_id(this.settings.applications);
++                if (manager && Object.hasOwn(manager.pipelines, app_id + '_blur'))
++                    return app_id + '_blur';
++            }
 +            const panel_id = get_pipeline_id(this.settings.panel);
 +            if (manager && Object.hasOwn(manager.pipelines, panel_id))
 +                return panel_id;
@@ -66,7 +71,7 @@ diff --git a/components/applications/index.js b/components/applications/index.js
 +        }
 +        meta_window._lucent_tint = tint;
 +        if (meta_window._lucent_static_blur) {
-+            // Maximized/fullscreen windows share the panel's static blur
++            // Maximized/fullscreen tinted windows share the blur-only glass
 +            // pipeline and the same per-window tint as the top bar.
 +            if (typeof blur_actor.setTint === 'function')
 +                blur_actor.setTint(static_tint);
@@ -87,7 +92,7 @@ diff --git a/components/applications/index.js b/components/applications/index.js
      /// Iterate through all existing windows and add blur as needed.
      update_all_windows() {
          this.rules.update();
-@@ -201,7 +271,7 @@
+@@ -201,7 +276,7 @@
              () => this.update_size(meta_window)
          );
  
@@ -96,7 +101,7 @@ diff --git a/components/applications/index.js b/components/applications/index.js
              this.connect_blur_signal(
                  meta_window,
                  meta_window,
-@@ -249,13 +319,17 @@
+@@ -249,13 +324,17 @@
              meta_window,
              meta_window,
              ['notify::maximized-horizontally', 'notify::maximized-vertically'],
@@ -115,7 +120,7 @@ diff --git a/components/applications/index.js b/components/applications/index.js
                  this.update_corner_radius(meta_window);
                  this.reconcile_window_visibility(meta_window);
              }
-@@ -265,7 +339,7 @@
+@@ -265,7 +344,7 @@
              window_actor,
              'child-added',
              () => {
@@ -124,7 +129,7 @@ diff --git a/components/applications/index.js b/components/applications/index.js
                      && meta_window.get_client_type() === Meta.WindowClientType.X11)
                      window_actor.set_child_below_sibling(meta_window.blur_actor, null);
                  this.reconcile_window_visibility(meta_window);
-@@ -295,7 +369,7 @@
+@@ -295,7 +374,7 @@
      update_size(meta_window) {
          const blur_actor = meta_window.blur_actor;
  
@@ -133,7 +138,7 @@ diff --git a/components/applications/index.js b/components/applications/index.js
              const window_monitor_index = meta_window.get_monitor();
              const monitor = Main.layoutManager.monitors[window_monitor_index];
              if (!monitor)
-@@ -337,12 +411,13 @@
+@@ -337,12 +416,13 @@
              return;
  
          let blur_actor;
@@ -146,11 +151,11 @@ diff --git a/components/applications/index.js b/components/applications/index.js
                  name: BLUR_ACTOR_NAME,
                  monitorIndex: meta_window.get_monitor(),
 -                pipelineId: get_pipeline_id(this.settings.applications),
-+                pipelineId: this.static_pipeline_id(),
++                pipelineId: this.static_pipeline_id(meta_window),
                  getRadius: () => this.settings.applications.CORNER_RADIUS,
                  getCorners: () => this.settings.applications.ROUNDED_CORNERS,
              });
-@@ -363,6 +438,8 @@
+@@ -363,6 +443,8 @@
          }
  
          meta_window.blur_actor = blur_actor;
@@ -159,7 +164,7 @@ diff --git a/components/applications/index.js b/components/applications/index.js
          this.connect_blur_signals(meta_window, window_actor);
  
          if (!this.settings.applications.BLUR_ON_OVERVIEW && Main.overview.visible)
-@@ -381,6 +458,7 @@
+@@ -381,6 +463,7 @@
          this.meta_windows.forEach(tracked_window =>
              this.reconcile_window_visibility(tracked_window)
          );
@@ -167,7 +172,7 @@ diff --git a/components/applications/index.js b/components/applications/index.js
      }
  
      /// Update the corner radius based on window state (0 for maximized/fullscreen)
-@@ -394,7 +472,7 @@
+@@ -394,7 +477,7 @@
  
          let use_0_radius = !this.settings.applications.CORNER_WHEN_MAXIMIZED && (is_maximized || is_fullscreen);
  
@@ -176,21 +181,21 @@ diff --git a/components/applications/index.js b/components/applications/index.js
              meta_window.blur_actor.updateCorners();
              meta_window.blur_actor.setStraightCorners(use_0_radius);
          } else {
-@@ -467,10 +545,11 @@
+@@ -467,10 +550,11 @@
              if (!meta_window.blur_actor)
                  return;
  
 -            if (this.settings.applications.STATIC_BLUR)
 -                meta_window.blur_actor.setPipeline(pipeline_id);
 +            if (this.uses_static_blur(meta_window))
-+                meta_window.blur_actor.setPipeline(this.static_pipeline_id());
++                meta_window.blur_actor.setPipeline(this.static_pipeline_id(meta_window));
              else
                  meta_window.bg_manager._bms_pipeline.change_pipeline_to(pipeline_id);
 +            this.apply_window_tint(meta_window);
              this.update_corner_radius(meta_window);
          });
          this.menus.update_pipeline();
-@@ -501,6 +580,8 @@
+@@ -501,6 +585,8 @@
          // the blur actor presence is how we know whether the window is blurred or not
          delete meta_window.blur_actor;
          delete meta_window.bg_manager;
@@ -245,16 +250,17 @@ diff --git a/components/dock/dock_surface.js b/components/dock/dock_surface.js
 diff --git a/components/panel/index.js b/components/panel/index.js
 --- a/components/panel/index.js
 +++ b/components/panel/index.js
-@@ -45,6 +45,8 @@
+@@ -45,6 +45,9 @@
          this.enabled = false;
          this._in_overview = false;
          this.hidetopbar_active = false;
 +        this.panel_ready_id = 0;
 +        this._lucent_tint = null;
++        this._lucent_pipeline = null;
      }
  
      enable() {
-@@ -98,6 +100,34 @@
+@@ -98,6 +101,38 @@
              if (this.settings.panel.PIPELINE_AUTO_MODE)
                  this.update_pipeline();
              this.update_visibility();
@@ -269,11 +275,15 @@ diff --git a/components/panel/index.js b/components/panel/index.js
 +
 +    /// Apply the focused maximized window's tint to the static panel blur so
 +    /// the top bar and the window's sidebar glass stay matched.
-+    set_tint(tint) {
++    set_tint(tint, pipeline = null) {
 +        this._lucent_tint = tint ? [...tint] : null;
++        this._lucent_pipeline = pipeline;
++        const target = pipeline ?? get_pipeline_id(this.settings.panel);
 +        this.actors_list.forEach(actors => {
 +            if (actors.static_blur && typeof actors.widgets.background?.setTint === 'function')
 +                actors.widgets.background.setTint(this._lucent_tint);
++            if (actors.static_blur && typeof actors.widgets.background?.setPipeline === 'function')
++                actors.widgets.background.setPipeline(target);
 +        });
 +    }
 +
@@ -283,30 +293,32 @@ diff --git a/components/panel/index.js b/components/panel/index.js
 +        const fullscreen = Boolean(monitor && global.display.get_monitor_in_fullscreen(monitor.index));
 +        this.actors_list.forEach(actors => {
 +            if (fullscreen)
-+                actors.widgets.panel.add_style_class_name('gnome-style-fullscreen');
++                actors.widgets.panel.add_style_class_name('lucent-fullscreen');
 +            else
-+                actors.widgets.panel.remove_style_class_name('gnome-style-fullscreen');
++                actors.widgets.panel.remove_style_class_name('lucent-fullscreen');
          });
      }
  
-@@ -172,6 +202,10 @@
+@@ -172,6 +207,12 @@
              should_override: true,
          };
          this.actors_list.push(actors);
 +        if (this._lucent_tint && actors.static_blur &&
 +            typeof actors.widgets.background?.setTint === 'function')
 +            actors.widgets.background.setTint(this._lucent_tint);
++        if (actors.static_blur && typeof actors.widgets.background?.setPipeline === 'function')
++            actors.widgets.background.setPipeline(this._lucent_pipeline ?? get_pipeline_id(this.settings.panel));
 +        this.update_fullscreen_class();
  
          this.connect_actor_signals(actors,
              panel,
-@@ -542,8 +576,34 @@
+@@ -542,8 +583,33 @@
          else
              style = null;
  
 +        // Keep the native panel background until the static blur has actually
 +        // painted; otherwise a slow first paint leaves the panel transparent.
-+        if (style && actors.static_blur && !actors.widgets.background.isReady()) {
++        if (style && actors.static_blur && (!actors.widgets.background.isReady() || (!this.is_unblurred_by_overview() && !actors.widgets.background.visible))) {
 +            style = null;
 +            this.queue_panel_ready_update();
 +        }
@@ -323,11 +335,10 @@ diff --git a/components/panel/index.js b/components/panel/index.js
 +                return GLib.SOURCE_REMOVE;
 +            let pending = false;
 +            for (const actors of this.actors_list) {
-+                if (actors.static_blur && !actors.widgets.background.isReady())
++                if (actors.static_blur && (!actors.widgets.background.isReady() || (!this.is_unblurred_by_overview() && !actors.widgets.background.visible)))
 +                    pending = true;
 +            }
-+            for (const actors of this.actors_list)
-+                this.update_panel_background_style(actors);
++            for (const actors of this.actors_list) { if (!this.is_unblurred_by_overview()) { actors.widgets.background.show(); actors.widgets.background_group.opacity = 255; } this.update_panel_background_style(actors); }
 +            if (pending)
 +                this.queue_panel_ready_update();
 +            return GLib.SOURCE_REMOVE;
@@ -335,7 +346,7 @@ diff --git a/components/panel/index.js b/components/panel/index.js
      }
  
      panel_hide_blur_dynamically() {
-@@ -655,6 +715,10 @@
+@@ -655,6 +722,10 @@
  
          this.discovery.disable();
          this.clear_visibility_update();
@@ -569,3 +580,93 @@ diff --git a/render/static_blur/static_blur.js b/render/static_blur/static_blur.
          if (framebuffer) {
              setFloat(pipeline, 'bms_viewport_width', framebuffer.get_viewport_width());
              setFloat(pipeline, 'bms_viewport_height', framebuffer.get_viewport_height());
+diff --git a/components/dock/dash_to_dock.js b/components/dock/dash_to_dock.js
+--- a/components/dock/dash_to_dock.js
++++ b/components/dock/dash_to_dock.js
+@@ -38,6 +38,7 @@
+             connections: new Connections(),
+         }));
+         this.map_retry_id = 0;
++        this.poll_retry_id = 0;
+ 
+         this.connections.connect(container, ['notify::allocation', 'child-added'],
+             () => this.retry());
+@@ -48,6 +49,21 @@
+         if (slider)
+             this.connections.connect(slider, ['notify::child', 'child-added', 'child-removed'],
+                 () => this.retry());
++        this._schedule_poll();
++    }
++
++    _schedule_poll() {
++        if (this.poll_retry_id)
++            return;
++        this.poll_retry_id = GLib.timeout_add(GLib.PRIORITY_DEFAULT, 250, () => {
++            this.poll_retry_id = 0;
++            if (!this.dash_blur.pending_docks.has(this.container))
++                return GLib.SOURCE_REMOVE;
++            this.retry();
++            if (this.dash_blur.pending_docks.has(this.container))
++                this._schedule_poll();
++            return GLib.SOURCE_REMOVE;
++        });
+     }
+ 
+     retry() {
+@@ -89,6 +105,10 @@
+     }
+ 
+     destroy() {
++        if (this.poll_retry_id) {
++            GLib.source_remove(this.poll_retry_id);
++            this.poll_retry_id = 0;
++        }
+         if (this.map_retry_id) {
+             global.compositor.get_laters().remove(this.map_retry_id);
+             this.map_retry_id = 0;
+@@ -147,9 +167,21 @@
+     blur_existing_dashes() {
+         this._log("searching for dash");
+ 
+-        Main.uiGroup.get_children()
+-            .filter(is_supported_dock_container)
+-            .forEach(dash_container => this.try_blur(dash_container));
++        const containers = new Set();
++        const collect = (actor, depth = 0) => {
++            if (!actor)
++                return;
++            if (is_supported_dock_container(actor))
++                containers.add(actor);
++            if (depth >= 2)
++                return;
++            for (const child of actor.get_children?.() ?? [])
++                collect(child, depth + 1);
++        };
++        collect(Main.uiGroup);
++        if (Main.layoutManager.uiGroup && Main.layoutManager.uiGroup !== Main.uiGroup)
++            collect(Main.layoutManager.uiGroup);
++        containers.forEach(dash_container => this.try_blur(dash_container));
+ 
+         // Dash to Dock swaps the overview dash for its own one
+         const native_dash = Main.overview.dash;
+diff --git a/components/dock/dock_targets.js b/components/dock/dock_targets.js
+--- a/components/dock/dock_targets.js
++++ b/components/dock/dock_targets.js
+@@ -1,4 +1,3 @@
+-import Clutter from 'gi://Clutter';
+ import St from 'gi://St';
+ 
+ const DASH_TO_DOCK_CONTAINER = 'dashtodockContainer';
+@@ -12,9 +11,9 @@
+ 
+ // look-alikes such as dash2dock-lite reuse the name and class but only stub the slider
+ function is_dash_to_dock(actor) {
+-    return actor.get_name() === DASH_TO_DOCK_CONTAINER &&
+-        actor.constructor.name === 'DashToDock' &&
+-        actor._slider instanceof Clutter.Actor;
++    return actor.get_name?.() === DASH_TO_DOCK_CONTAINER &&
++        Boolean(actor._slider) &&
++        Boolean(actor.dash?._background);
+ }
+ 
+ function is_dhruva(actor) {
