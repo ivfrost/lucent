@@ -10,7 +10,7 @@ diff --git a/components/applications/index.js b/components/applications/index.js
                      this.update_size(meta_window);
              }
          );
-@@ -129,6 +129,81 @@
+@@ -129,6 +129,83 @@
          );
      }
  
@@ -58,11 +58,13 @@ diff --git a/components/applications/index.js b/components/applications/index.js
 +        const blur_actor = meta_window.blur_actor;
 +        if (!blur_actor)
 +            return;
-+        let tint = global.lucent_tint_provider?.get_window_tint?.(
-+            meta_window, Boolean(meta_window._lucent_static_blur)
-+        ) ?? null;
++        const isStatic = Boolean(meta_window._lucent_static_blur);
++        const provider = global.lucent_tint_provider;
++        let tint = provider?.get_window_tint?.(meta_window, isStatic) ?? null;
++        if (isStatic && provider?.should_tint_window && !provider.should_tint_window(meta_window))
++            tint = null;
 +        const static_tint = tint;
-+        if (!tint) {
++        if (!isStatic && !tint) {
 +            const baseId = get_pipeline_id(this.settings.applications);
 +            const pipeline = global.blur_my_shell?._pipelines_manager?.pipelines?.[baseId];
 +            const color = pipeline?.effects?.find(effect => effect.type === 'color')?.params?.color;
